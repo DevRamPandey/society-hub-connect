@@ -24,8 +24,8 @@ export function PageHeader({
   action,
 }: {
   title: string;
-  subtitle?: string;
-  action?: ReactNode;
+  subtitle?: string | undefined;
+  action?: ReactNode | undefined;
 }) {
   return (
     <div className="mb-5 flex items-start justify-between gap-3">
@@ -47,9 +47,9 @@ export function StatCard({
 }: {
   label: string;
   value: string | number;
-  icon?: ReactNode;
-  tone?: "default" | "primary" | "accent" | "success" | "destructive";
-  to?: string;
+  icon?: ReactNode | undefined;
+  tone?: "default" | "primary" | "accent" | "success" | "destructive" | undefined;
+  to?: string | undefined;
 }) {
   const tones: Record<string, string> = {
     default: "bg-muted text-foreground",
@@ -128,9 +128,9 @@ export function EmptyState({
 }: {
   title: string;
   description: string;
-  actionLabel?: string;
-  onAction?: () => void;
-  icon?: ReactNode;
+  actionLabel?: string | undefined;
+  onAction?: () => void | undefined;
+  icon?: ReactNode | undefined;
 }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 px-6 py-12 text-center">
@@ -172,8 +172,8 @@ export function SearchBar({
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
-  autoFocus?: boolean;
-  size?: "md" | "lg";
+  autoFocus?: boolean | undefined;
+  size?: "md" | "lg" | undefined;
 }) {
   return (
     <div className="relative">
@@ -242,7 +242,7 @@ export function SectionCard({
   children,
 }: {
   title: string;
-  action?: ReactNode;
+  action?: ReactNode | undefined;
   children: ReactNode;
 }) {
   return (
@@ -270,10 +270,10 @@ export function ConfirmDialog({
   onOpenChange: (v: boolean) => void;
   title: string;
   description: string;
-  confirmLabel?: string;
-  destructive?: boolean;
+  confirmLabel?: string | undefined;
+  destructive?: boolean | undefined;
   onConfirm: () => void;
-  children?: ReactNode;
+  children?: ReactNode | undefined;
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>

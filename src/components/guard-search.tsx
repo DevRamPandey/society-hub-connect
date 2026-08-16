@@ -14,8 +14,8 @@ export function GlobalSearchPanel({
   large,
   showAadhaar = false,
 }: {
-  large?: boolean;
-  showAadhaar?: boolean;
+  large?: boolean | undefined;
+  showAadhaar?: boolean | undefined;
 }) {
   const [term, setTerm] = useState("");
   const [tab, setTab] = useState<Tab>("All");
