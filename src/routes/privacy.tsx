@@ -46,7 +46,7 @@ function PrivacyPage() {
           <p>Your personal information is not sold or rented to third parties. Information may be shared with local law enforcement only if required by law or to ensure the safety of the society members.</p>
           
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-4">5. Contact Us</h2>
-          <p>If you have any questions regarding this privacy policy or your personal data, please contact the society management office at <a href="mailto:office@anupamapartment.com" className="text-primary hover:underline">office@anupamapartment.com</a>.</p>
+          <p>If you have any questions regarding this privacy policy or your personal data, please contact the society management office at <a href="mailto:anupamapartmentofficial@gmail.com" className="text-primary hover:underline">anupamapartmentofficial@gmail.com</a>.</p>
         </div>
       </div>
     </div>

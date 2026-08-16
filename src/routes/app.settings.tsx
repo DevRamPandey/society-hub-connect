@@ -28,7 +28,7 @@ function SettingsPage() {
   const [formData, setFormData] = useState({
     societyName: "Anupam Apartment",
     address: "Anupam Apartment, Jaipur, Rajasthan 302021",
-    contactEmail: "admin@anupamapartment.com",
+    contactEmail: "anupamapartmentofficial@gmail.com",
     contactPhone: "+91 9876543210",
     emergencyContact: "100",
     

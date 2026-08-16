@@ -42,7 +42,7 @@ function ContactPage() {
             </div>
             <h3 className="font-display text-lg font-semibold">Email</h3>
             <p className="text-sm text-muted-foreground mt-2 leading-relaxed">For official correspondence, document submissions, or formal requests to the management committee.</p>
-            <p className="font-medium mt-4 text-primary">office@anupamapartment.com</p>
+            <p className="font-medium mt-4 text-primary">anupamapartmentofficial@gmail.com</p>
           </Card>
           
           <Card className="p-6 sm:col-span-2 border-border/70 shadow-sm hover:shadow-md transition-shadow flex flex-col sm:flex-row items-start sm:items-center gap-6">

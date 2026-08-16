@@ -779,7 +779,7 @@ export function seedIfNeeded(force = false) {
   setData(KEYS.systemSettings, {
     societyName: "Anupam Apartment",
     address: "Jaipur, Rajasthan",
-    contactEmail: "admin@anupamapartment.com",
+    contactEmail: "anupamapartmentofficial@gmail.com",
     contactPhone: "+91 9876543210",
   });
   setData(KEYS.auditLogs, logs);

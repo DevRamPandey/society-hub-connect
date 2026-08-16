@@ -540,7 +540,7 @@ function Landing() {
             <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
               <li className="flex items-start gap-2"><MapPin className="size-3.5 shrink-0 mt-0.5" /> <span>Rana Sanga Marg, Sector 26,<br/>Pratap Nagar, Jaipur 302033</span></li>
               <li className="flex items-center gap-2"><Phone className="size-3.5 shrink-0" /> 090190 00965</li>
-              <li className="flex items-center gap-2"><Mail className="size-3.5 shrink-0" /> office@anupamapartment.com</li>
+              <li className="flex items-center gap-2"><Mail className="size-3.5 shrink-0" /> anupamapartmentofficial@gmail.com</li>
             </ul>
           </div>
         </div>
