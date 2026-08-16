@@ -23,58 +23,58 @@ export interface User {
   password: string;
   role: Role;
   phone: string;
-  photo?: string;
-  flatNumber?: string;
+  photo?: string | undefined;
+  flatNumber?: string | undefined;
   active: boolean;
   createdAt: string;
 }
 
 export interface Owner {
   id: string;
-  userId?: string;
+  userId?: string | undefined;
   name: string;
   phone: string;
   email: string;
   flatNumber: string;
   address: string;
   aadhaar: string;
-  ownershipProof?: string;
+  ownershipProof?: string | undefined;
   verification: VerificationStatus;
   status: ResidentStatus;
-  photo?: string;
+  photo?: string | undefined;
   createdAt: string;
 }
 
 export interface Tenant {
   id: string;
-  userId?: string;
+  userId?: string | undefined;
   name: string;
   phone: string;
   email: string;
-  dob?: string;
-  gender?: string;
-  currentAddress?: string;
-  permanentAddress?: string;
+  dob?: string | undefined;
+  gender?: string | undefined;
+  currentAddress?: string | undefined;
+  permanentAddress?: string | undefined;
   flatNumber: string;
-  floor?: string;
-  building?: string;
-  ownerId?: string;
-  ownerName?: string;
-  ownerPhone?: string;
+  floor?: string | undefined;
+  building?: string | undefined;
+  ownerId?: string | undefined;
+  ownerName?: string | undefined;
+  ownerPhone?: string | undefined;
   rentAmount: number;
-  deposit?: number;
+  deposit?: number | undefined;
   moveInDate: string;
-  moveOutDate?: string;
-  moveOutReason?: string;
-  moveOutRemarks?: string;
-  meterReading?: string;
-  agreementNumber?: string;
-  agreementStart?: string;
-  agreementEnd?: string;
+  moveOutDate?: string | undefined;
+  moveOutReason?: string | undefined;
+  moveOutRemarks?: string | undefined;
+  meterReading?: string | undefined;
+  agreementNumber?: string | undefined;
+  agreementStart?: string | undefined;
+  agreementEnd?: string | undefined;
   aadhaar: string;
   status: ResidentStatus;
-  photo?: string;
-  registeredBy?: string;
+  photo?: string | undefined;
+  registeredBy?: string | undefined;
   createdAt: string;
 }
 
@@ -87,7 +87,7 @@ export interface Member {
   flatNumber: string;
   residentType: "Owner" | "Tenant";
   parentId: string;
-  photo?: string;
+  photo?: string | undefined;
   status: ResidentStatus;
   createdAt: string;
 }
@@ -103,8 +103,8 @@ export interface Vehicle {
   ownerName: string;
   parentId: string;
   residentType: "Owner" | "Tenant";
-  rc?: string;
-  image?: string;
+  rc?: string | undefined;
+  image?: string | undefined;
   status: VehicleStatus;
   createdAt: string;
 }
@@ -116,24 +116,24 @@ export interface Flat {
   floor: number;
   type: string;
   area: number;
-  ownerId?: string;
-  tenantId?: string;
+  ownerId?: string | undefined;
+  tenantId?: string | undefined;
   status: FlatStatus;
   createdAt: string;
 }
 
 export interface Staff {
   id: string;
-  userId?: string;
+  userId?: string | undefined;
   name: string;
   phone: string;
   email: string;
   role: "guard" | "supervisor" | "broker";
-  shift?: string;
-  location?: string;
+  shift?: string | undefined;
+  location?: string | undefined;
   status: GuardStatus;
   lastActive: string;
-  photo?: string;
+  photo?: string | undefined;
   createdAt: string;
 }
 
@@ -157,8 +157,8 @@ export interface Ticket {
   flatNumber: string;
   createdBy: string;
   createdByName: string;
-  assignedTo?: string;
-  attachment?: string;
+  assignedTo?: string | undefined;
+  attachment?: string | undefined;
   createdAt: string;
   updatedAt: string;
 }
@@ -324,7 +324,7 @@ export function notify(entry: Omit<AppNotification, "id" | "createdAt" | "read">
 const now = Date.now();
 const daysAgo = (d: number) => new Date(now - d * 86400000).toISOString();
 
-const OWNER_NAMES = [
+const OWNER_NAMES: [string, string][] = [
   ["Rajesh Sharma", "A-101"],
   ["Meena Agarwal", "A-204"],
   ["Vikram Choudhary", "A-302"],
@@ -337,7 +337,7 @@ const OWNER_NAMES = [
   ["Pooja Malhotra", "D-105"],
 ];
 
-const TENANT_NAMES = [
+const TENANT_NAMES: [string, string][] = [
   ["Rahul Sharma", "A-204"],
   ["Priya Menon", "B-205"],
   ["Amit Patel", "C-203"],
@@ -391,7 +391,7 @@ export function seedIfNeeded(force = false) {
 
   // Flats
   const buildings = ["A", "B", "C", "D"];
-  const types = ["2 BHK", "3 BHK", "1 BHK", "3 BHK"];
+  const types: string[] = ["2 BHK", "3 BHK", "1 BHK", "3 BHK"];
   let fi = 0;
   buildings.forEach((b) => {
     [1, 2, 3, 4].forEach((floor) => {
@@ -402,7 +402,7 @@ export function seedIfNeeded(force = false) {
           number,
           building: `Tower ${b}`,
           floor,
-          type: types[fi % 4],
+          type: types[fi % 4]!,
           area: 780 + (fi % 5) * 210,
           status: "Vacant",
           createdAt: daysAgo(365),
@@ -463,8 +463,8 @@ export function seedIfNeeded(force = false) {
       currentAddress: `${flatNumber}, Anupam Apartment, Jaipur`,
       permanentAddress: "Village Road, Sikar, Rajasthan",
       flatNumber,
-      building: `Tower ${flatNumber[0]}`,
-      floor: flatNumber[2],
+      building: `Tower ${flatNumber[0]!}`,
+      floor: flatNumber[2]!,
       ownerId: owner?.id,
       ownerName: owner?.name,
       ownerPhone: owner?.phone,
@@ -525,8 +525,8 @@ export function seedIfNeeded(force = false) {
       const surname = p.name.split(" ")[1] ?? "Sharma";
       members.push({
         id: uid("mem"),
-        name: `${memberNames[mi % memberNames.length]} ${surname}`,
-        relationship: relationships[(mi + k) % relationships.length],
+        name: `${memberNames[mi % memberNames.length]!} ${surname}`,
+        relationship: relationships[(mi + k) % relationships.length]!,
         phone: phone(70 + mi),
         aadhaar: aadhaarOf(mi + 40),
         flatNumber: p.flatNumber,
@@ -541,7 +541,7 @@ export function seedIfNeeded(force = false) {
 
   // Vehicles
   const vTypes: Vehicle["type"][] = ["Car", "Bike", "Scooter", "Car", "Bike"];
-  const brands = [
+  const brands: [string, string, string][] = [
     ["Maruti", "Swift", "White"],
     ["Honda", "Activa", "Grey"],
     ["Hyundai", "Creta", "Black"],
@@ -550,11 +550,11 @@ export function seedIfNeeded(force = false) {
   ];
   [...owners, ...tenants.slice(0, 8)].forEach((p, i) => {
     const isOwner = "verification" in p;
-    const [brand, model, color] = brands[i % 5];
+    const [brand, model, color] = brands[i % 5]!;
     vehicles.push({
       id: uid("veh"),
       number: `RJ14${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(66 + (i % 20))}${1000 + i * 137}`,
-      type: vTypes[i % 5],
+      type: vTypes[i % 5]!,
       brand,
       model,
       color,
@@ -575,7 +575,7 @@ export function seedIfNeeded(force = false) {
     color: "Silver",
     flatNumber: "A-204",
     ownerName: "Rahul Sharma",
-    parentId: tenants[0].id,
+    parentId: tenants[0]!.id,
     residentType: "Tenant",
     status: "Active",
     createdAt: daysAgo(60),
@@ -592,9 +592,9 @@ export function seedIfNeeded(force = false) {
       phone: u.phone,
       email: u.email,
       role: "guard",
-      shift: ["Morning 6AM–2PM", "Evening 2PM–10PM", "Night 10PM–6AM"][i % 3],
-      location: ["Main Gate", "Tower A Lobby", "Basement Parking", "Back Gate", "Clubhouse"][i],
-      status: (["On Duty", "Active", "Off Duty", "On Duty", "Inactive"] as GuardStatus[])[i],
+      shift: (["Morning 6AM–2PM", "Evening 2PM–10PM", "Night 10PM–6AM"] as string[])[i % 3]!,
+      location: (["Main Gate", "Tower A Lobby", "Basement Parking", "Back Gate", "Clubhouse"] as string[])[i]!,
+      status: (["On Duty", "Active", "Off Duty", "On Duty", "Inactive"] as GuardStatus[])[i]!,
       lastActive: daysAgo(i * 0.1),
       createdAt: daysAgo(300),
     });
@@ -687,7 +687,7 @@ export function seedIfNeeded(force = false) {
     { id: "room_society", name: "Society Announcements", description: "Everyone in Anupam Apartment", roles: ["admin", "supervisor", "guard", "broker", "owner", "tenant"] },
   ];
 
-  const messages: Message[] = [
+  const messageSeed: [string, string, Role, string][] = [
     ["room_society", "Anupam Admin", "admin", "Water tanker cleaning is scheduled for Sunday 9 AM. Please store water."],
     ["room_society", "Rajesh Sharma", "owner", "Noted, thanks for the early heads-up."],
     ["room_society", "Ramesh Yadav", "supervisor", "Tower B lift AMC visit tomorrow between 11 AM and 1 PM."],
@@ -708,13 +708,14 @@ export function seedIfNeeded(force = false) {
     ["room_admin", "Bhanu Pratap", "guard", "Back gate ramp camera still pending installation."],
     ["room_society", "Anupam Admin", "admin", "Monthly general body meeting: Saturday, 6 PM, Clubhouse."],
     ["room_tenants", "Shweta Rao", "tenant", "Will the meeting minutes be shared here?"],
-  ].map(([roomId, authorName, authorRole, text], i) => ({
+  ];
+  const messages: Message[] = messageSeed.map(([roomId, authorName, authorRole, text], i) => ({
     id: uid("msg"),
-    roomId: roomId as string,
+    roomId,
     authorId: users.find((u) => u.name === authorName)?.id ?? "",
-    authorName: authorName as string,
-    authorRole: authorRole as Role,
-    text: text as string,
+    authorName,
+    authorRole,
+    text,
     createdAt: daysAgo(6 - i * 0.25),
   }));
 
@@ -729,7 +730,7 @@ export function seedIfNeeded(force = false) {
     { title: "New chat message", body: "Administrative Desk has 3 unread messages.", category: "Chat", forRoles: ["admin", "supervisor", "guard", "broker"] },
   ].map((n, i) => ({ ...n, id: uid("ntf"), read: i > 4, createdAt: daysAgo(i * 0.4) })) as AppNotification[];
 
-  const logs: ActivityLog[] = [
+  const logSeed: [string, Role, string, string, string][] = [
     ["Nitin Bansal", "broker", "Registered tenant", "Tenant", "Broker registered Imran Khan for flat C-401."],
     ["Rajesh Sharma", "owner", "Updated vehicle", "Vehicle", "Owner updated vehicle RJ14AB1234 details."],
     ["Shyam Singh", "guard", "Searched vehicle", "Vehicle", "Guard searched vehicle RJ14AB1234 at main gate."],
@@ -738,13 +739,14 @@ export function seedIfNeeded(force = false) {
     ["Anupam Admin", "admin", "Marked tenant LEFT", "Tenant", "Admin marked Ananya Das (C-102) as LEFT."],
     ["Anupam Admin", "admin", "Added guard", "Staff", "Admin added guard Jagdish Meena to the night shift."],
     ["Preeti Saxena", "broker", "Owner verification", "Owner", "Broker submitted ownership proof for flat B-304."],
-  ].map(([user, role, action, entity, description], i) => ({
+  ];
+  const logs: ActivityLog[] = logSeed.map(([user, role, action, entity, description], i) => ({
     id: uid("log"),
-    user: user as string,
-    role: role as Role,
-    action: action as string,
-    entity: entity as string,
-    description: description as string,
+    user,
+    role,
+    action,
+    entity,
+    description,
     createdAt: daysAgo(i * 0.3),
   }));
 
