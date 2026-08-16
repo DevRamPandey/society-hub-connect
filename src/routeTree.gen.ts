@@ -16,7 +16,9 @@ import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppActivityRouteImport } from './routes/app.activity'
 import { Route as AppMoreRouteImport } from './routes/app.more'
 import { Route as AppNotificationsRouteImport } from './routes/app.notifications'
+import { Route as AppResidentsRouteImport } from './routes/app.residents'
 import { Route as AppSearchRouteImport } from './routes/app.search'
+import { Route as AppResidentsIdRouteImport } from './routes/app.residents.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -53,10 +55,20 @@ const AppNotificationsRoute = AppNotificationsRouteImport.update({
   path: '/notifications',
   getParentRoute: () => AppRoute,
 } as any)
+const AppResidentsRoute = AppResidentsRouteImport.update({
+  id: '/residents',
+  path: '/residents',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSearchRoute = AppSearchRouteImport.update({
   id: '/search',
   path: '/search',
   getParentRoute: () => AppRoute,
+} as any)
+const AppResidentsIdRoute = AppResidentsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppResidentsRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -66,8 +78,10 @@ export interface FileRoutesByFullPath {
   '/app/activity': typeof AppActivityRoute
   '/app/more': typeof AppMoreRoute
   '/app/notifications': typeof AppNotificationsRoute
+  '/app/residents': typeof AppResidentsRouteWithChildren
   '/app/search': typeof AppSearchRoute
   '/app/': typeof AppIndexRoute
+  '/app/residents/$id': typeof AppResidentsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -75,8 +89,10 @@ export interface FileRoutesByTo {
   '/app/activity': typeof AppActivityRoute
   '/app/more': typeof AppMoreRoute
   '/app/notifications': typeof AppNotificationsRoute
+  '/app/residents': typeof AppResidentsRouteWithChildren
   '/app/search': typeof AppSearchRoute
   '/app': typeof AppIndexRoute
+  '/app/residents/$id': typeof AppResidentsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -86,8 +102,10 @@ export interface FileRoutesById {
   '/app/activity': typeof AppActivityRoute
   '/app/more': typeof AppMoreRoute
   '/app/notifications': typeof AppNotificationsRoute
+  '/app/residents': typeof AppResidentsRouteWithChildren
   '/app/search': typeof AppSearchRoute
   '/app/': typeof AppIndexRoute
+  '/app/residents/$id': typeof AppResidentsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -98,8 +116,10 @@ export interface FileRouteTypes {
     | '/app/activity'
     | '/app/more'
     | '/app/notifications'
+    | '/app/residents'
     | '/app/search'
     | '/app/'
+    | '/app/residents/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -107,8 +127,10 @@ export interface FileRouteTypes {
     | '/app/activity'
     | '/app/more'
     | '/app/notifications'
+    | '/app/residents'
     | '/app/search'
     | '/app'
+    | '/app/residents/$id'
   id:
     | '__root__'
     | '/'
@@ -117,8 +139,10 @@ export interface FileRouteTypes {
     | '/app/activity'
     | '/app/more'
     | '/app/notifications'
+    | '/app/residents'
     | '/app/search'
     | '/app/'
+    | '/app/residents/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -178,6 +202,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppNotificationsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/residents': {
+      id: '/app/residents'
+      path: '/residents'
+      fullPath: '/app/residents'
+      preLoaderRoute: typeof AppResidentsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/search': {
       id: '/app/search'
       path: '/search'
@@ -185,13 +216,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSearchRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/residents/$id': {
+      id: '/app/residents/$id'
+      path: '/$id'
+      fullPath: '/app/residents/$id'
+      preLoaderRoute: typeof AppResidentsIdRouteImport
+      parentRoute: typeof AppResidentsRoute
+    }
   }
 }
+
+interface AppResidentsRouteChildren {
+  AppResidentsIdRoute: typeof AppResidentsIdRoute
+}
+
+const AppResidentsRouteChildren: AppResidentsRouteChildren = {
+  AppResidentsIdRoute: AppResidentsIdRoute,
+}
+
+const AppResidentsRouteWithChildren = AppResidentsRoute._addFileChildren(
+  AppResidentsRouteChildren,
+)
 
 interface AppRouteChildren {
   AppActivityRoute: typeof AppActivityRoute
   AppMoreRoute: typeof AppMoreRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
+  AppResidentsRoute: typeof AppResidentsRouteWithChildren
   AppSearchRoute: typeof AppSearchRoute
   AppIndexRoute: typeof AppIndexRoute
 }
@@ -200,6 +251,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppActivityRoute: AppActivityRoute,
   AppMoreRoute: AppMoreRoute,
   AppNotificationsRoute: AppNotificationsRoute,
+  AppResidentsRoute: AppResidentsRouteWithChildren,
   AppSearchRoute: AppSearchRoute,
   AppIndexRoute: AppIndexRoute,
 }
