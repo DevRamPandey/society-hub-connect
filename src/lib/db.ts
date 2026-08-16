@@ -416,7 +416,7 @@ export function seedIfNeeded(force = false) {
 
   // Owners
   OWNER_NAMES.forEach(([name, flatNumber], i) => {
-    const email = i === 0 ? "owner@anupamapartment.com" : `${name.split(" ")[0].toLowerCase()}.owner@mail.com`;
+    const email = i === 0 ? "owner@anupamapartment.com" : `${name.split(" ")[0]!.toLowerCase()}.owner@mail.com`;
     const u = mkUser(name, email, "owner", 10 + i, flatNumber);
     const o: Owner = {
       id: uid("own"),
@@ -450,7 +450,7 @@ export function seedIfNeeded(force = false) {
 
   // Tenants
   TENANT_NAMES.forEach(([name, flatNumber], i) => {
-    const email = i === 0 ? "tenant@anupamapartment.com" : `${name.split(" ")[0].toLowerCase()}.tenant@mail.com`;
+    const email = i === 0 ? "tenant@anupamapartment.com" : `${name.split(" ")[0]!.toLowerCase()}.tenant@mail.com`;
     const u = mkUser(name, email, "tenant", 40 + i, flatNumber);
     const owner = owners.find((o) => o.flatNumber === flatNumber);
     const t: Tenant = {
@@ -506,7 +506,7 @@ export function seedIfNeeded(force = false) {
       flatNumber,
       status: i % 4 === 0 ? "Pending" : "Verified",
       uploadedAt: t.createdAt,
-      fileName: `aadhaar-${name.split(" ")[0].toLowerCase()}.jpg`,
+      fileName: `aadhaar-${name.split(" ")[0]!.toLowerCase()}.jpg`,
     });
   });
 
@@ -584,7 +584,7 @@ export function seedIfNeeded(force = false) {
   // Staff
   const guardNames = ["Shyam Singh", "Bhanu Pratap", "Om Prakash", "Devi Lal", "Jagdish Meena"];
   guardNames.forEach((name, i) => {
-    const u = i === 0 ? guardUser : mkUser(name, `${name.split(" ")[0].toLowerCase()}.guard@anupamapartment.com`, "guard", 80 + i);
+    const u = i === 0 ? guardUser : mkUser(name, `${name.split(" ")[0]!.toLowerCase()}.guard@anupamapartment.com`, "guard", 80 + i);
     staff.push({
       id: uid("stf"),
       userId: u.id,
@@ -616,7 +616,7 @@ export function seedIfNeeded(force = false) {
     });
   });
   ["Nitin Bansal", "Farhan Ali", "Preeti Saxena"].forEach((name, i) => {
-    const u = i === 0 ? brokerUser : mkUser(name, `${name.split(" ")[0].toLowerCase()}.broker@anupamapartment.com`, "broker", 95 + i);
+    const u = i === 0 ? brokerUser : mkUser(name, `${name.split(" ")[0]!.toLowerCase()}.broker@anupamapartment.com`, "broker", 95 + i);
     staff.push({
       id: uid("stf"),
       userId: u.id,
