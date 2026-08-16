@@ -21,8 +21,10 @@ import { Route as AppMoreRouteImport } from './routes/app.more'
 import { Route as AppNotificationsRouteImport } from './routes/app.notifications'
 import { Route as AppResidentsRouteImport } from './routes/app.residents'
 import { Route as AppSearchRouteImport } from './routes/app.search'
+import { Route as AppTicketsRouteImport } from './routes/app.tickets'
 import { Route as AppVehiclesRouteImport } from './routes/app.vehicles'
 import { Route as AppResidentsIdRouteImport } from './routes/app.residents.$id'
+import { Route as AppTicketsIdRouteImport } from './routes/app.tickets.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -84,6 +86,11 @@ const AppSearchRoute = AppSearchRouteImport.update({
   path: '/search',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTicketsRoute = AppTicketsRouteImport.update({
+  id: '/tickets',
+  path: '/tickets',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppVehiclesRoute = AppVehiclesRouteImport.update({
   id: '/vehicles',
   path: '/vehicles',
@@ -93,6 +100,11 @@ const AppResidentsIdRoute = AppResidentsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => AppResidentsRoute,
+} as any)
+const AppTicketsIdRoute = AppTicketsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppTicketsRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -107,9 +119,11 @@ export interface FileRoutesByFullPath {
   '/app/notifications': typeof AppNotificationsRoute
   '/app/residents': typeof AppResidentsRouteWithChildren
   '/app/search': typeof AppSearchRoute
+  '/app/tickets': typeof AppTicketsRouteWithChildren
   '/app/vehicles': typeof AppVehiclesRoute
   '/app/': typeof AppIndexRoute
   '/app/residents/$id': typeof AppResidentsIdRoute
+  '/app/tickets/$id': typeof AppTicketsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -122,9 +136,11 @@ export interface FileRoutesByTo {
   '/app/notifications': typeof AppNotificationsRoute
   '/app/residents': typeof AppResidentsRouteWithChildren
   '/app/search': typeof AppSearchRoute
+  '/app/tickets': typeof AppTicketsRouteWithChildren
   '/app/vehicles': typeof AppVehiclesRoute
   '/app': typeof AppIndexRoute
   '/app/residents/$id': typeof AppResidentsIdRoute
+  '/app/tickets/$id': typeof AppTicketsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -139,9 +155,11 @@ export interface FileRoutesById {
   '/app/notifications': typeof AppNotificationsRoute
   '/app/residents': typeof AppResidentsRouteWithChildren
   '/app/search': typeof AppSearchRoute
+  '/app/tickets': typeof AppTicketsRouteWithChildren
   '/app/vehicles': typeof AppVehiclesRoute
   '/app/': typeof AppIndexRoute
   '/app/residents/$id': typeof AppResidentsIdRoute
+  '/app/tickets/$id': typeof AppTicketsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -157,9 +175,11 @@ export interface FileRouteTypes {
     | '/app/notifications'
     | '/app/residents'
     | '/app/search'
+    | '/app/tickets'
     | '/app/vehicles'
     | '/app/'
     | '/app/residents/$id'
+    | '/app/tickets/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -172,9 +192,11 @@ export interface FileRouteTypes {
     | '/app/notifications'
     | '/app/residents'
     | '/app/search'
+    | '/app/tickets'
     | '/app/vehicles'
     | '/app'
     | '/app/residents/$id'
+    | '/app/tickets/$id'
   id:
     | '__root__'
     | '/'
@@ -188,9 +210,11 @@ export interface FileRouteTypes {
     | '/app/notifications'
     | '/app/residents'
     | '/app/search'
+    | '/app/tickets'
     | '/app/vehicles'
     | '/app/'
     | '/app/residents/$id'
+    | '/app/tickets/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -285,6 +309,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSearchRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/tickets': {
+      id: '/app/tickets'
+      path: '/tickets'
+      fullPath: '/app/tickets'
+      preLoaderRoute: typeof AppTicketsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/vehicles': {
       id: '/app/vehicles'
       path: '/vehicles'
@@ -298,6 +329,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/residents/$id'
       preLoaderRoute: typeof AppResidentsIdRouteImport
       parentRoute: typeof AppResidentsRoute
+    }
+    '/app/tickets/$id': {
+      id: '/app/tickets/$id'
+      path: '/$id'
+      fullPath: '/app/tickets/$id'
+      preLoaderRoute: typeof AppTicketsIdRouteImport
+      parentRoute: typeof AppTicketsRoute
     }
   }
 }
@@ -314,6 +352,18 @@ const AppResidentsRouteWithChildren = AppResidentsRoute._addFileChildren(
   AppResidentsRouteChildren,
 )
 
+interface AppTicketsRouteChildren {
+  AppTicketsIdRoute: typeof AppTicketsIdRoute
+}
+
+const AppTicketsRouteChildren: AppTicketsRouteChildren = {
+  AppTicketsIdRoute: AppTicketsIdRoute,
+}
+
+const AppTicketsRouteWithChildren = AppTicketsRoute._addFileChildren(
+  AppTicketsRouteChildren,
+)
+
 interface AppRouteChildren {
   AppActivityRoute: typeof AppActivityRoute
   AppDocumentsRoute: typeof AppDocumentsRoute
@@ -323,6 +373,7 @@ interface AppRouteChildren {
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppResidentsRoute: typeof AppResidentsRouteWithChildren
   AppSearchRoute: typeof AppSearchRoute
+  AppTicketsRoute: typeof AppTicketsRouteWithChildren
   AppVehiclesRoute: typeof AppVehiclesRoute
   AppIndexRoute: typeof AppIndexRoute
 }
@@ -336,6 +387,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppNotificationsRoute: AppNotificationsRoute,
   AppResidentsRoute: AppResidentsRouteWithChildren,
   AppSearchRoute: AppSearchRoute,
+  AppTicketsRoute: AppTicketsRouteWithChildren,
   AppVehiclesRoute: AppVehiclesRoute,
   AppIndexRoute: AppIndexRoute,
 }
