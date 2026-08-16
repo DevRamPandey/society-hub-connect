@@ -12,8 +12,14 @@ api.interceptors.response.use(
     if (error.response) {
       if (error.response.status === 401 && !window.location.pathname.includes('/login')) {
         // Handle unauthorized (auto-logout)
-        window.localStorage.removeItem('anupam_session');
-        window.location.href = '/login';
+        // Don't aggressively redirect if we are just checking auth status, or if we are on the landing/public pages
+        const isAuthCheck = error.config?.url?.includes('/auth/me');
+        const isPublicPage = ['/', '/register', '/contact', '/privacy', '/terms'].includes(window.location.pathname);
+        
+        if (!isAuthCheck && !isPublicPage) {
+          window.localStorage.removeItem('anupam_session');
+          window.location.href = '/login';
+        }
       }
       const message = error.response.data?.message || 'Something went wrong';
       if (error.response.status !== 401 || window.location.pathname.includes('/login')) {
