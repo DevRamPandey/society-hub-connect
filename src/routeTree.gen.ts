@@ -14,10 +14,14 @@ import { Route as AppRouteImport } from './routes/app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppActivityRouteImport } from './routes/app.activity'
+import { Route as AppDocumentsRouteImport } from './routes/app.documents'
+import { Route as AppFlatsRouteImport } from './routes/app.flats'
+import { Route as AppMembersRouteImport } from './routes/app.members'
 import { Route as AppMoreRouteImport } from './routes/app.more'
 import { Route as AppNotificationsRouteImport } from './routes/app.notifications'
 import { Route as AppResidentsRouteImport } from './routes/app.residents'
 import { Route as AppSearchRouteImport } from './routes/app.search'
+import { Route as AppVehiclesRouteImport } from './routes/app.vehicles'
 import { Route as AppResidentsIdRouteImport } from './routes/app.residents.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -45,6 +49,21 @@ const AppActivityRoute = AppActivityRouteImport.update({
   path: '/activity',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDocumentsRoute = AppDocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFlatsRoute = AppFlatsRouteImport.update({
+  id: '/flats',
+  path: '/flats',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMembersRoute = AppMembersRouteImport.update({
+  id: '/members',
+  path: '/members',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMoreRoute = AppMoreRouteImport.update({
   id: '/more',
   path: '/more',
@@ -65,6 +84,11 @@ const AppSearchRoute = AppSearchRouteImport.update({
   path: '/search',
   getParentRoute: () => AppRoute,
 } as any)
+const AppVehiclesRoute = AppVehiclesRouteImport.update({
+  id: '/vehicles',
+  path: '/vehicles',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppResidentsIdRoute = AppResidentsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -76,10 +100,14 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/app/activity': typeof AppActivityRoute
+  '/app/documents': typeof AppDocumentsRoute
+  '/app/flats': typeof AppFlatsRoute
+  '/app/members': typeof AppMembersRoute
   '/app/more': typeof AppMoreRoute
   '/app/notifications': typeof AppNotificationsRoute
   '/app/residents': typeof AppResidentsRouteWithChildren
   '/app/search': typeof AppSearchRoute
+  '/app/vehicles': typeof AppVehiclesRoute
   '/app/': typeof AppIndexRoute
   '/app/residents/$id': typeof AppResidentsIdRoute
 }
@@ -87,10 +115,14 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/app/activity': typeof AppActivityRoute
+  '/app/documents': typeof AppDocumentsRoute
+  '/app/flats': typeof AppFlatsRoute
+  '/app/members': typeof AppMembersRoute
   '/app/more': typeof AppMoreRoute
   '/app/notifications': typeof AppNotificationsRoute
   '/app/residents': typeof AppResidentsRouteWithChildren
   '/app/search': typeof AppSearchRoute
+  '/app/vehicles': typeof AppVehiclesRoute
   '/app': typeof AppIndexRoute
   '/app/residents/$id': typeof AppResidentsIdRoute
 }
@@ -100,10 +132,14 @@ export interface FileRoutesById {
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/app/activity': typeof AppActivityRoute
+  '/app/documents': typeof AppDocumentsRoute
+  '/app/flats': typeof AppFlatsRoute
+  '/app/members': typeof AppMembersRoute
   '/app/more': typeof AppMoreRoute
   '/app/notifications': typeof AppNotificationsRoute
   '/app/residents': typeof AppResidentsRouteWithChildren
   '/app/search': typeof AppSearchRoute
+  '/app/vehicles': typeof AppVehiclesRoute
   '/app/': typeof AppIndexRoute
   '/app/residents/$id': typeof AppResidentsIdRoute
 }
@@ -114,10 +150,14 @@ export interface FileRouteTypes {
     | '/app'
     | '/login'
     | '/app/activity'
+    | '/app/documents'
+    | '/app/flats'
+    | '/app/members'
     | '/app/more'
     | '/app/notifications'
     | '/app/residents'
     | '/app/search'
+    | '/app/vehicles'
     | '/app/'
     | '/app/residents/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -125,10 +165,14 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/app/activity'
+    | '/app/documents'
+    | '/app/flats'
+    | '/app/members'
     | '/app/more'
     | '/app/notifications'
     | '/app/residents'
     | '/app/search'
+    | '/app/vehicles'
     | '/app'
     | '/app/residents/$id'
   id:
@@ -137,10 +181,14 @@ export interface FileRouteTypes {
     | '/app'
     | '/login'
     | '/app/activity'
+    | '/app/documents'
+    | '/app/flats'
+    | '/app/members'
     | '/app/more'
     | '/app/notifications'
     | '/app/residents'
     | '/app/search'
+    | '/app/vehicles'
     | '/app/'
     | '/app/residents/$id'
   fileRoutesById: FileRoutesById
@@ -188,6 +236,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppActivityRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/documents': {
+      id: '/app/documents'
+      path: '/documents'
+      fullPath: '/app/documents'
+      preLoaderRoute: typeof AppDocumentsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/flats': {
+      id: '/app/flats'
+      path: '/flats'
+      fullPath: '/app/flats'
+      preLoaderRoute: typeof AppFlatsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/members': {
+      id: '/app/members'
+      path: '/members'
+      fullPath: '/app/members'
+      preLoaderRoute: typeof AppMembersRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/more': {
       id: '/app/more'
       path: '/more'
@@ -216,6 +285,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSearchRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/vehicles': {
+      id: '/app/vehicles'
+      path: '/vehicles'
+      fullPath: '/app/vehicles'
+      preLoaderRoute: typeof AppVehiclesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/residents/$id': {
       id: '/app/residents/$id'
       path: '/$id'
@@ -240,19 +316,27 @@ const AppResidentsRouteWithChildren = AppResidentsRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppActivityRoute: typeof AppActivityRoute
+  AppDocumentsRoute: typeof AppDocumentsRoute
+  AppFlatsRoute: typeof AppFlatsRoute
+  AppMembersRoute: typeof AppMembersRoute
   AppMoreRoute: typeof AppMoreRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppResidentsRoute: typeof AppResidentsRouteWithChildren
   AppSearchRoute: typeof AppSearchRoute
+  AppVehiclesRoute: typeof AppVehiclesRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppActivityRoute: AppActivityRoute,
+  AppDocumentsRoute: AppDocumentsRoute,
+  AppFlatsRoute: AppFlatsRoute,
+  AppMembersRoute: AppMembersRoute,
   AppMoreRoute: AppMoreRoute,
   AppNotificationsRoute: AppNotificationsRoute,
   AppResidentsRoute: AppResidentsRouteWithChildren,
   AppSearchRoute: AppSearchRoute,
+  AppVehiclesRoute: AppVehiclesRoute,
   AppIndexRoute: AppIndexRoute,
 }
 
