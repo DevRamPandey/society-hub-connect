@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus, Ticket as TicketIcon, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
@@ -10,8 +10,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader, SearchBar, FilterChips, StatusBadge, EmptyState, timeAgo } from "@/components/common";
-import { useAuth, useCollection } from "@/lib/store";
-import { KEYS, addItem, list, logActivity, notify, type Owner, type Tenant, type Ticket, type TicketPriority } from "@/lib/db";
+import { useAuth } from "@/lib/store";
+import { api } from "@/lib/api";
+import { Loader2 } from "lucide-react";
+import type { Ticket, TicketPriority } from "@/lib/db";
 
 export const Route = createFileRoute("/app/tickets")({ component: TicketsPage });
 const TABS = ["All", "Open", "In Progress", "Waiting for Resident", "Resolved", "Closed"] as const;
@@ -20,9 +22,22 @@ const PRIORITIES: TicketPriority[] = ["Low", "Medium", "High", "Urgent"];
 
 function TicketsPage() {
   const { user } = useAuth();
-  const tickets = useCollection<Ticket>(KEYS.tickets);
-  const owners = useCollection<Owner>(KEYS.owners);
-  const tenants = useCollection<Tenant>(KEYS.tenants);
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchTickets = async () => {
+      try {
+        const res = await api.get("/tickets");
+        setTickets(res.data.data);
+      } catch (error) {
+        console.error("Failed to fetch tickets", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (user) fetchTickets();
+  }, [user]);
   const [term, setTerm] = useState("");
   const [tab, setTab] = useState<(typeof TABS)[number]>("All");
   const [open, setOpen] = useState(false);
@@ -30,27 +45,29 @@ function TicketsPage() {
   const [error, setError] = useState("");
 
   const isResident = user?.role === "owner" || user?.role === "tenant";
-  const record = user?.role === "owner" ? owners.find((o) => o.userId === user.id) : tenants.find((t) => t.userId === user?.id);
-  const flatNumber = record?.flatNumber ?? user?.flatNumber ?? "";
-  const scoped = isResident ? tickets.filter((t) => t.createdBy === user?.id || t.flatNumber === flatNumber) : tickets;
-  const rows = scoped
+  const rows = tickets
     .filter((t) => tab === "All" || t.status === tab)
     .filter((t) => `${t.code} ${t.title} ${t.flatNumber} ${t.category}`.toLowerCase().includes(term.toLowerCase()));
 
-  const create = () => {
+  const create = async () => {
     if (form.title.trim().length < 5) return setError("Title must be at least 5 characters.");
     if (form.description.trim().length < 10) return setError("Please describe the issue in a little more detail.");
-    const code = `TKT-${101 + list<Ticket>(KEYS.tickets).length}`;
-    const iso = new Date().toISOString();
-    addItem<Ticket>(KEYS.tickets, {
-      code, title: form.title.trim(), description: form.description.trim(), category: form.category,
-      priority: form.priority as TicketPriority, status: "Open", flatNumber: flatNumber || "—",
-      createdBy: user?.id ?? "", createdByName: user?.name ?? "", createdAt: iso, updatedAt: iso,
-    });
-    logActivity({ user: user?.name ?? "", role: user?.role ?? "tenant", action: "Created ticket", entity: "Ticket", description: `${user?.name} raised ${code} — ${form.title}.` });
-    notify({ title: "New ticket raised", body: `${code} — ${form.title} (${flatNumber})`, category: "Ticket", forRoles: ["admin", "supervisor"] });
-    setForm({ title: "", description: "", category: "Maintenance", priority: "Medium" });
-    setError(""); setOpen(false); toast.success("Ticket created");
+    
+    try {
+      const res = await api.post("/tickets", {
+        title: form.title.trim(), 
+        description: form.description.trim(), 
+        category: form.category,
+        priority: form.priority
+      });
+      if (res.data.success) {
+        setTickets([res.data.data, ...tickets]);
+        setForm({ title: "", description: "", category: "Maintenance", priority: "Medium" });
+        setError(""); setOpen(false); toast.success("Ticket created");
+      }
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Failed to create ticket");
+    }
   };
 
   return (
@@ -92,12 +109,14 @@ function TicketsPage() {
       />
       <SearchBar value={term} onChange={setTerm} placeholder="Search tickets" />
       <FilterChips options={TABS} value={tab} onChange={setTab} />
-      {rows.length === 0 ? (
+      {loading ? (
+        <div className="flex justify-center p-8 text-muted-foreground"><Loader2 className="size-6 animate-spin" /></div>
+      ) : rows.length === 0 ? (
         <EmptyState icon={<TicketIcon className="size-6" />} title="No tickets here" description="Raise a complaint and the society team will pick it up." />
       ) : (
         <div className="space-y-2">
           {rows.map((t) => (
-            <Link key={t.id} to="/app/tickets/$id" params={{ id: t.id }}>
+            <Link key={t.id || (t as any)._id} to="/app/tickets/$id" params={{ id: t.id || (t as any)._id }}>
               <Card className="mb-2 flex-row items-center gap-3 p-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{t.title}</p>

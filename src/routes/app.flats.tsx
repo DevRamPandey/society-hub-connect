@@ -1,34 +1,67 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Card } from "@/components/ui/card";
 import { PageHeader, SearchBar, FilterChips, StatusBadge, EmptyState, AccessDenied, DetailRow } from "@/components/common";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { useAuth, can, useCollection } from "@/lib/store";
-import { KEYS, type Flat, type Owner, type Tenant, type Vehicle } from "@/lib/db";
+import { useAuth, can } from "@/lib/store";
+import { api } from "@/lib/api";
+import { Loader2 } from "lucide-react";
+import type { Flat, Owner, Tenant, Vehicle } from "@/lib/db";
 
 export const Route = createFileRoute("/app/flats")({ component: FlatsPage });
 const TABS = ["All", "Owner Occupied", "Rented", "Vacant", "Under Maintenance"] as const;
 
 function FlatsPage() {
   const { user } = useAuth();
-  const flats = useCollection<Flat>(KEYS.flats);
-  const owners = useCollection<Owner>(KEYS.owners);
-  const tenants = useCollection<Tenant>(KEYS.tenants);
-  const vehicles = useCollection<Vehicle>(KEYS.vehicles);
+  const [flats, setFlats] = useState<Flat[]>([]);
+  const [owners, setOwners] = useState<Owner[]>([]);
+  const [tenants, setTenants] = useState<Tenant[]>([]);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [fRes, oRes, tRes, vRes] = await Promise.all([
+          api.get("/flats"),
+          api.get("/residents/owners"),
+          api.get("/residents/tenants"),
+          api.get("/vehicles")
+        ]);
+        setFlats(fRes.data.data);
+        setOwners(oRes.data.data);
+        setTenants(tRes.data.data);
+        setVehicles(vRes.data.data);
+      } catch (error) {
+        console.error("Failed to fetch flats data", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (can(user?.role, "flats")) fetchData();
+  }, [user]);
   const [term, setTerm] = useState("");
   const [tab, setTab] = useState<(typeof TABS)[number]>("All");
   if (!can(user?.role, "flats")) return <AccessDenied />;
 
-  const rows = flats
+  let rows = flats
     .filter((f) => tab === "All" || f.status === tab)
     .filter((f) => `${f.number} ${f.building} ${f.type}`.toLowerCase().includes(term.toLowerCase()));
+
+  if (user?.role === "owner") {
+    const userOwnerRecords = owners.filter((o) => o.userId === user?.id);
+    const userFlatNumbers = userOwnerRecords.map((o) => o.flatNumber);
+    rows = rows.filter((f) => userFlatNumbers.includes(f.number));
+  }
 
   return (
     <div className="space-y-4">
       <PageHeader title="Flats" subtitle={`${flats.length} units across 4 towers`} />
       <SearchBar value={term} onChange={setTerm} placeholder="Search flat number or tower" />
       <FilterChips options={TABS} value={tab} onChange={setTab} />
-      {rows.length === 0 ? (
+      {loading ? (
+        <div className="flex justify-center p-8 text-muted-foreground"><Loader2 className="size-6 animate-spin" /></div>
+      ) : rows.length === 0 ? (
         <EmptyState title="No flats found" description="Adjust your filters to see society units." />
       ) : (
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

@@ -14,7 +14,7 @@ import { GlobalSearchPanel } from "@/components/guard-search";
 import { useAuth, useCollection } from "@/lib/store";
 import {
   KEYS, type ActivityLog, type Flat, type Member, type Owner, type Staff, type Tenant,
-  type Ticket as TicketType, type Vehicle,
+  type Ticket as TicketType, type Vehicle, type User, type ChatRoom,
 } from "@/lib/db";
 
 export const Route = createFileRoute("/app/")({
@@ -25,6 +25,8 @@ function DashboardRouter() {
   const { user } = useAuth();
   if (!user) return null;
   switch (user.role) {
+    case "super_admin":
+      return <SuperAdminDashboard />;
     case "admin":
       return <AdminDashboard />;
     case "supervisor":
@@ -39,6 +41,7 @@ function DashboardRouter() {
 }
 
 function useSociety() {
+  const users = useCollection<User>(KEYS.users);
   const flats = useCollection<Flat>(KEYS.flats);
   const owners = useCollection<Owner>(KEYS.owners);
   const tenants = useCollection<Tenant>(KEYS.tenants);
@@ -47,7 +50,8 @@ function useSociety() {
   const staff = useCollection<Staff>(KEYS.staff);
   const tickets = useCollection<TicketType>(KEYS.tickets);
   const logs = useCollection<ActivityLog>(KEYS.logs);
-  return { flats, owners, tenants, members, vehicles, staff, tickets, logs };
+  const chats = useCollection<ChatRoom>(KEYS.chats);
+  return { users, flats, owners, tenants, members, vehicles, staff, tickets, logs, chats };
 }
 
 const CHART_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
@@ -464,9 +468,147 @@ function ResidentDashboard() {
           <Link to="/app/documents"><FileText className="size-5" /> My documents</Link>
         </Button>
       </div>
-      <p className="flex items-center justify-center gap-1.5 pb-2 text-[11px] text-muted-foreground">
-        <TrendingUp className="size-3" /> Data is stored locally in this browser (demo mode)
-      </p>
+
+    </div>
+  );
+}
+
+export function SuperAdminDashboard() {
+  const { user } = useAuth();
+  const { users, flats, owners, tenants, members, vehicles, staff, tickets, logs, chats } = useSociety();
+
+  const occupied = flats.filter((f) => f.status !== "Vacant").length;
+  const activeTenants = tenants.filter((t) => t.status !== "Left");
+  const openTickets = tickets.filter((t) => t.status !== "Closed" && t.status !== "Resolved");
+  const resolvedTickets = tickets.filter((t) => t.status === "Resolved" || t.status === "Closed");
+  const activeUsers = users.filter((u) => u.active).length;
+  const adminCount = users.filter((u) => u.role === "admin").length;
+  
+  const occupancyData = useMemo(() => ["Owner Occupied", "Rented", "Vacant", "Under Maintenance"].map((s) => ({
+    name: s, value: flats.filter((f) => f.status === s).length
+  })), [flats]);
+  const vehicleData = useMemo(() => ["Car", "Bike", "Scooter", "Other"].map((t) => ({
+    name: t, value: vehicles.filter((v) => v.type === t).length
+  })), [vehicles]);
+  const ticketData = useMemo(() => ["Open", "In Progress", "Waiting for Resident", "Resolved", "Closed"].map((s) => ({
+    name: s.replace("Waiting for Resident", "Waiting"), value: tickets.filter((t) => t.status === s).length
+  })), [tickets]);
+
+  return (
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <PageHeader
+        title={`Super Admin: ${user?.name}`}
+        subtitle="Master system control and society-wide analytics"
+        action={
+          <Button asChild size="sm" className="hidden rounded-full sm:inline-flex bg-primary">
+            <Link to="/app/search"><Search className="size-4 mr-2" /> Global Search</Link>
+          </Button>
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+        <StatCard label="Total Flats" value={flats.length} icon={<Building2 className="size-5" />} tone="primary" to="/app/flats" />
+        <StatCard label="Occupied" value={occupied} icon={<Home className="size-5" />} tone="success" to="/app/flats" />
+        <StatCard label="Vacant" value={flats.length - occupied} icon={<Home className="size-5" />} to="/app/flats" />
+        <StatCard label="Owners" value={owners.length} icon={<Users className="size-5" />} tone="primary" to="/app/residents" />
+        <StatCard label="Tenants" value={activeTenants.length} icon={<Users className="size-5" />} tone="accent" to="/app/residents" />
+        <StatCard label="Family Members" value={members.length} icon={<Users className="size-5" />} to="/app/members" />
+        
+        <StatCard label="Vehicles" value={vehicles.length} icon={<Car className="size-5" />} tone="accent" to="/app/vehicles" />
+        <StatCard label="Open Tickets" value={openTickets.length} icon={<Ticket className="size-5" />} tone="destructive" to="/app/tickets" />
+        <StatCard label="Resolved Tickets" value={resolvedTickets.length} icon={<Ticket className="size-5" />} tone="success" to="/app/tickets" />
+        
+        <StatCard label="Active Users" value={activeUsers} icon={<UserPlus className="size-5" />} tone="success" to="/app/users" />
+        <StatCard label="Admins" value={adminCount} icon={<ShieldCheck className="size-5" />} tone="destructive" to="/app/users" />
+        <StatCard label="Guards" value={staff.filter(s => s.role === "guard").length} icon={<ShieldCheck className="size-5" />} to="/app/users" />
+        <StatCard label="Supervisors" value={staff.filter(s => s.role === "supervisor").length} icon={<ShieldCheck className="size-5" />} to="/app/users" />
+        <StatCard label="Brokers" value={staff.filter(s => s.role === "broker").length} icon={<UserPlus className="size-5" />} to="/app/users" />
+        <StatCard label="Active Chats" value={chats.length} icon={<MessagesSquare className="size-5" />} to="/app/chat" />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <SectionCard title="Occupancy Overview">
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={occupancyData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={4}>
+                  {occupancyData.map((_, i) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+            {occupancyData.map((d, i) => (
+              <span key={d.name} className="flex items-center gap-2">
+                <span className="size-2.5 rounded-full" style={{ background: CHART_COLORS[i % CHART_COLORS.length] }} />
+                {d.name} ({d.value})
+              </span>
+            ))}
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Population Metrics">
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={[{ name: "Owners", value: owners.length }, { name: "Tenants", value: activeTenants.length }, { name: "Members", value: members.length }]}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                <XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={12} />
+                <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="value" fill="var(--chart-1)" radius={[8, 8, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Support Tickets">
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={ticketData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                <XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={11} interval={0} angle={-15} height={40} />
+                <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="value" fill="var(--chart-2)" radius={[8, 8, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Vehicle Types">
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={vehicleData} layout="vertical">
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
+                <XAxis type="number" tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
+                <YAxis type="category" dataKey="name" tickLine={false} axisLine={false} fontSize={12} width={70} />
+                <Tooltip />
+                <Bar dataKey="value" fill="var(--chart-3)" radius={[0, 8, 8, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Recent System Activities" className="lg:col-span-2" action={<Link to="/app/audit-logs" className="text-xs font-medium text-primary">View Full Logs</Link>}>
+          <div className="space-y-3 mt-2">
+            {logs.slice(0, 5).map((l) => (
+              <div key={l.id} className="flex items-center gap-4 py-2 border-b last:border-0 border-border/50">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted/60 text-muted-foreground border">
+                  <ActivityIcon className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">{l.description}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {l.user} ({l.role}) · {timeAgo(l.createdAt)}
+                  </p>
+                </div>
+                <StatusBadge status={l.entity} />
+              </div>
+            ))}
+          </div>
+        </SectionCard>
+      </div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Send } from "lucide-react";
 import { toast } from "sonner";
@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader, DetailRow, SectionCard, StatusBadge, EmptyState, ConfirmDialog, timeAgo } from "@/components/common";
-import { useAuth, can, useCollection } from "@/lib/store";
-import { KEYS, addItem, logActivity, notify, updateItem, type Ticket, type TicketComment, type TicketPriority, type TicketStatus } from "@/lib/db";
+import { useAuth, can } from "@/lib/store";
+import { api } from "@/lib/api";
+import { Loader2 } from "lucide-react";
+import type { Ticket, TicketComment, TicketPriority, TicketStatus } from "@/lib/db";
 
 export const Route = createFileRoute("/app/tickets/$id")({ component: TicketDetail });
 const STATUSES: TicketStatus[] = ["Open", "In Progress", "Waiting for Resident", "Resolved", "Closed"];
@@ -18,34 +20,64 @@ function TicketDetail() {
   const { id } = Route.useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const tickets = useCollection<Ticket>(KEYS.tickets);
-  const comments = useCollection<TicketComment>(KEYS.comments);
+  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [comments, setComments] = useState<TicketComment[]>([]);
+  const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
   const [confirmClose, setConfirmClose] = useState(false);
-  const ticket = tickets.find((t) => t.id === id);
+
+  useEffect(() => {
+    const fetchTicket = async () => {
+      try {
+        const [tRes, cRes] = await Promise.all([
+          api.get(`/tickets/${id}`),
+          api.get(`/tickets/${id}/comments`)
+        ]);
+        setTicket(tRes.data.data);
+        setComments(cRes.data.data);
+      } catch (error) {
+        console.error("Failed to fetch ticket", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchTicket();
+  }, [id]);
+
+  if (loading) return <div className="flex justify-center p-8 text-muted-foreground"><Loader2 className="size-6 animate-spin" /></div>;
   if (!ticket) return <EmptyState title="Ticket not found" description="This ticket may have been removed." />;
 
-  const thread = comments.filter((c) => c.ticketId === ticket.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const thread = comments;
   const isStaff = user?.role === "admin" || user?.role === "supervisor";
 
-  const addComment = () => {
+  const addComment = async () => {
     if (!text.trim()) return;
-    addItem<TicketComment>(KEYS.comments, {
-      ticketId: ticket.id, author: user?.name ?? "", authorRole: user?.role ?? "tenant",
-      text: text.trim(), createdAt: new Date().toISOString(),
-    });
-    updateItem<Ticket>(KEYS.tickets, ticket.id, { updatedAt: new Date().toISOString() });
-    setText("");
-    toast.success("Comment added");
+    try {
+      const res = await api.post(`/tickets/${id}/comments`, { text: text.trim() });
+      if (res.data.success) {
+        setComments([...comments, res.data.data]);
+        setText("");
+        toast.success("Comment added");
+      }
+    } catch (error) {
+      toast.error("Failed to add comment");
+    }
   };
 
-  const change = (patch: Partial<Ticket>, label: string) => {
-    updateItem<Ticket>(KEYS.tickets, ticket.id, { ...patch, updatedAt: new Date().toISOString() });
-    logActivity({ user: user?.name ?? "", role: user?.role ?? "admin", action: "Updated ticket", entity: "Ticket", description: `${ticket.code} ${label}.` });
-    if (patch.status === "Resolved") {
-      notify({ title: "Ticket resolved", body: `${ticket.code} — ${ticket.title} has been resolved.`, category: "Ticket", forRoles: ["admin", "supervisor", "tenant", "owner"] });
+  const change = async (patch: Partial<Ticket>, label: string) => {
+    if (patch.status) {
+      try {
+        const res = await api.patch(`/tickets/${id}/status`, { status: patch.status });
+        if (res.data.success) {
+          setTicket({ ...ticket, status: patch.status as TicketStatus });
+          toast.success(`Ticket ${label}`);
+        }
+      } catch (error) {
+        toast.error(`Failed to update ticket`);
+      }
+    } else {
+      toast.info("Updating other fields is not implemented in demo phase");
     }
-    toast.success(`Ticket ${label}`);
   };
 
   return (

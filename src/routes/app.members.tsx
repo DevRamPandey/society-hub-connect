@@ -23,8 +23,17 @@ function MembersPage() {
   const [term, setTerm] = useState("");
   const [open, setOpen] = useState(false);
   const [confirmId, setConfirmId] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", relationship: "Spouse", phone: "", aadhaar: "" });
+  const [form, setForm] = useState({ name: "", relationship: "Spouse", phone: "", aadhaar: "", photo: "" });
   const [error, setError] = useState("");
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => setForm((prev) => ({ ...prev, photo: reader.result as string }));
+      reader.readAsDataURL(file);
+    }
+  };
 
   const isResident = user?.role === "owner" || user?.role === "tenant";
   const record = user?.role === "owner" ? owners.find((o) => o.userId === user.id) : tenants.find((t) => t.userId === user?.id);
@@ -41,6 +50,7 @@ function MembersPage() {
       relationship: form.relationship,
       phone: form.phone,
       aadhaar: form.aadhaar || "XXXX-XXXX-0000",
+      photo: form.photo || undefined,
       flatNumber: record.flatNumber,
       residentType: user?.role === "owner" ? "Owner" : "Tenant",
       parentId: record.id,
@@ -48,7 +58,7 @@ function MembersPage() {
       createdAt: new Date().toISOString(),
     });
     logActivity({ user: user?.name ?? "", role: user?.role ?? "tenant", action: "Added family member", entity: "Member", description: `${user?.name} added ${form.name} as ${form.relationship}.` });
-    setForm({ name: "", relationship: "Spouse", phone: "", aadhaar: "" });
+    setForm({ name: "", relationship: "Spouse", phone: "", aadhaar: "", photo: "" });
     setError("");
     setOpen(false);
     toast.success("Family member added");
@@ -65,6 +75,20 @@ function MembersPage() {
             <DialogContent className="rounded-2xl">
               <DialogHeader><DialogTitle>Add family member</DialogTitle></DialogHeader>
               <div className="space-y-3">
+                <div className="flex items-center gap-4 py-2">
+                  <div className="relative size-14 shrink-0 rounded-full border-2 border-dashed border-border bg-muted flex items-center justify-center overflow-hidden">
+                    {form.photo ? (
+                      <img src={form.photo} alt="Upload preview" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-[10px] text-muted-foreground">Photo</span>
+                    )}
+                    <input type="file" accept="image/*" onChange={handlePhotoUpload} className="absolute inset-0 opacity-0 cursor-pointer" />
+                  </div>
+                  <div className="text-sm">
+                    <p className="font-medium">Profile Image</p>
+                    <p className="text-muted-foreground text-xs">Tap to upload a photo</p>
+                  </div>
+                </div>
                 <div className="space-y-1.5"><Label>Full name</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
                 <div className="space-y-1.5">
                   <Label>Relationship</Label>
@@ -89,7 +113,11 @@ function MembersPage() {
         <div className="space-y-2">
           {visible.map((m) => (
             <Card key={m.id} className="flex-row items-center gap-3 p-3">
-              <Initials name={m.name} />
+              {m.photo ? (
+                <img src={m.photo} alt={m.name} className="size-10 rounded-full object-cover border border-border" />
+              ) : (
+                <Initials name={m.name} />
+              )}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{m.name}</p>
                 <p className="truncate text-xs text-muted-foreground">{m.relationship} · {m.flatNumber} · {m.residentType}</p>

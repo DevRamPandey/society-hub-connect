@@ -7,7 +7,7 @@ import { globalSearch } from "@/lib/search";
 import { useDataVersion, useHydrated } from "@/lib/store";
 import { maskAadhaar } from "@/lib/db";
 
-const TABS = ["All", "Residents", "Vehicles", "Flats", "Members"] as const;
+const TABS = ["All", "Users", "Residents", "Vehicles", "Flats", "Tickets", "Staff", "Members"] as const;
 type Tab = (typeof TABS)[number];
 
 export function GlobalSearchPanel({
@@ -21,9 +21,9 @@ export function GlobalSearchPanel({
   const [tab, setTab] = useState<Tab>("All");
   const version = useDataVersion();
   const hydrated = useHydrated();
-  const results = useMemo(() => (hydrated ? globalSearch(term) : { residents: [], vehicles: [], flats: [], members: [] }), [term, version, hydrated]);
+  const results = useMemo(() => (hydrated ? globalSearch(term) : { residents: [], vehicles: [], flats: [], members: [], users: [], staff: [], tickets: [] }), [term, version, hydrated]);
 
-  const total = results.residents.length + results.vehicles.length + results.flats.length + results.members.length;
+  const total = results.residents.length + results.vehicles.length + results.flats.length + results.members.length + results.users.length + results.staff.length + results.tickets.length;
   const show = (t: Tab) => tab === "All" || tab === t;
 
   return (
@@ -129,6 +129,64 @@ export function GlobalSearchPanel({
                     </p>
                   </div>
                   <StatusBadge status={m.status} />
+                </Card>
+              ))}
+            </section>
+          ) : null}
+
+          {show("Users") && results.users.length > 0 ? (
+            <section className="space-y-2">
+              <SectionTitle icon={<Users className="size-4" />} label={`Users (${results.users.length})`} />
+              {results.users.map((u) => (
+                <Link key={u.id} to="/app/users/$id" params={{ id: u.id }}>
+                  <Card className="mb-2 flex-row items-center gap-3 p-3 hover:border-primary/50 transition-colors">
+                    <Initials name={u.name} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{u.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {u.role.toUpperCase()} · {u.email}
+                      </p>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${u.active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                      {u.active ? "Active" : "Inactive"}
+                    </span>
+                    <ChevronRight className="size-4 text-muted-foreground" />
+                  </Card>
+                </Link>
+              ))}
+            </section>
+          ) : null}
+
+          {show("Staff") && results.staff.length > 0 ? (
+            <section className="space-y-2">
+              <SectionTitle icon={<Users className="size-4" />} label={`Staff (${results.staff.length})`} />
+              {results.staff.map((s) => (
+                <Card key={s.id} className="mb-2 flex-row items-center gap-3 p-3">
+                  <Initials name={s.name} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{s.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {s.role} · {s.shift} {s.location ? `· ${s.location}` : ""}
+                    </p>
+                  </div>
+                  <StatusBadge status={s.status} />
+                </Card>
+              ))}
+            </section>
+          ) : null}
+
+          {show("Tickets") && results.tickets.length > 0 ? (
+            <section className="space-y-2">
+              <SectionTitle icon={<ScanSearch className="size-4" />} label={`Tickets (${results.tickets.length})`} />
+              {results.tickets.map((t) => (
+                <Card key={t.id} className="mb-2 flex-row items-center gap-3 p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{t.title}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {t.id} · {t.category} · {t.flatNumber}
+                    </p>
+                  </div>
+                  <StatusBadge status={t.status} />
                 </Card>
               ))}
             </section>

@@ -1,8 +1,9 @@
 import { type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, Search, Ticket, MessagesSquare, User, Users, Building2, Car,
-  ShieldCheck, FileText, Bell, Activity, UserPlus, MoreHorizontal, LogOut, Database, Home,
+  ShieldCheck, FileText, Bell, Activity, UserPlus, MoreHorizontal, LogOut, Database, Home, Settings, Shield, List,
 } from "lucide-react";
 import { useAuth, ROLE_LABEL, useCollection } from "@/lib/store";
 import { KEYS, type AppNotification, type Role } from "@/lib/db";
@@ -31,6 +32,9 @@ const ICONS = {
   activity: <Activity className="size-5" />,
   register: <UserPlus className="size-5" />,
   home: <Home className="size-5" />,
+  settings: <Settings className="size-5" />,
+  shield: <Shield className="size-5" />,
+  list: <List className="size-5" />,
 };
 
 export function sidebarNav(role: Role): NavItem[] {
@@ -41,6 +45,23 @@ export function sidebarNav(role: Role): NavItem[] {
     { to: "/app/profile", label: "Profile & Settings", icon: ICONS.profile },
   ];
   switch (role) {
+    case "super_admin":
+      return [
+        ...base,
+        { to: "/app/users", label: "User Management", icon: <Users className="size-5" /> },
+        { to: "/app/flats", label: "Flats", icon: ICONS.flats },
+        { to: "/app/residents", label: "Residents", icon: ICONS.residents },
+        { to: "/app/members", label: "Family Members", icon: ICONS.residents },
+        { to: "/app/vehicles", label: "Vehicles", icon: ICONS.vehicles },
+        { to: "/app/tickets", label: "Tickets", icon: ICONS.ticket },
+        { to: "/app/chat", label: "Chat", icon: ICONS.chat },
+        { to: "/app/notifications", label: "Notifications", icon: ICONS.bell },
+        { to: "/app/documents", label: "Documents", icon: ICONS.docs },
+        { to: "/app/permissions", label: "Roles & Permissions", icon: ICONS.shield },
+        { to: "/app/audit-logs", label: "Audit Logs", icon: ICONS.list },
+        { to: "/app/settings", label: "System Settings", icon: ICONS.settings },
+        { to: "/app/profile", label: "Profile", icon: ICONS.profile },
+      ];
     case "admin":
       return [
         ...base,
@@ -82,6 +103,7 @@ export function sidebarNav(role: Role): NavItem[] {
         ...base,
         { to: "/app/register-tenant", label: "Register Tenant", icon: ICONS.register },
         { to: "/app/residents", label: "Residents", icon: ICONS.residents },
+        { to: "/app/flats", label: "Flats", icon: ICONS.flats },
         { to: "/app/search", label: "Search", icon: ICONS.search },
         { to: "/app/documents", label: "Documents", icon: ICONS.docs },
         ...common,
@@ -89,6 +111,7 @@ export function sidebarNav(role: Role): NavItem[] {
     default:
       return [
         ...base,
+        { to: "/app/flats", label: "My Flats", icon: ICONS.flats },
         { to: "/app/tickets", label: "My Tickets", icon: ICONS.ticket },
         { to: "/app/vehicles", label: "My Vehicles", icon: ICONS.vehicles },
         { to: "/app/members", label: "Family Members", icon: ICONS.residents },
@@ -106,6 +129,14 @@ export function bottomNav(role: Role): NavItem[] {
         { to: "/app/residents", label: "Residents", icon: ICONS.residents },
         { to: "/app/vehicles", label: "Vehicles", icon: ICONS.vehicles },
         { to: "/app/profile", label: "Profile", icon: ICONS.profile },
+      ];
+    case "super_admin":
+      return [
+        { to: "/app", label: "Home", icon: ICONS.dashboard },
+        { to: "/app/search", label: "Search", icon: ICONS.search },
+        { to: "/app/users", label: "Users", icon: <Users className="size-5" /> },
+        { to: "/app/tickets", label: "Tickets", icon: ICONS.ticket },
+        { to: "/app/more", label: "More", icon: <MoreHorizontal className="size-5" /> },
       ];
     case "admin":
     case "supervisor":
@@ -147,7 +178,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const unread = useUnreadCount();
+  const { t, i18n } = useTranslation();
+
   if (!user) return null;
+
+  const toggleLanguage = () => {
+    i18n.changeLanguage(i18n.language === "hi" ? "en" : "hi");
+  };
 
   const side = sidebarNav(user.role);
   const bottom = bottomNav(user.role);
@@ -194,6 +231,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="border-t border-sidebar-border p-3">
+          <button
+            onClick={toggleLanguage}
+            className="mb-2 w-full rounded-xl border border-border bg-sidebar-accent/50 px-3 py-1.5 text-xs font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent"
+          >
+            {t("common.toggleLanguage")}
+          </button>
           <div className="flex items-center gap-3 rounded-xl px-2 py-2">
             <Initials name={user.name} className="size-9 bg-sidebar-accent text-sidebar-accent-foreground" />
             <div className="min-w-0 flex-1">
@@ -217,9 +260,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             <p className="truncate font-display text-sm font-semibold">Anupam Apartment</p>
             <p className="truncate text-[11px] text-muted-foreground">{ROLE_LABEL[user.role]} · {user.name}</p>
           </div>
-          <span className="hidden items-center gap-1.5 rounded-full border border-accent/40 bg-accent/15 px-2.5 py-1 text-[11px] font-medium text-accent-foreground sm:flex">
-            <Database className="size-3" /> Demo Mode — Local Storage
-          </span>
+          <button
+            onClick={toggleLanguage}
+            className="rounded-full border border-border bg-card px-2.5 py-1 text-[10px] font-medium transition-colors md:hidden"
+          >
+            {i18n.language === "hi" ? "EN" : "HI"}
+          </button>
+
           <Link to="/app/notifications" className="relative grid size-9 place-items-center rounded-xl border border-border bg-card">
             <Bell className="size-4" />
             {unread > 0 ? (

@@ -11,20 +11,35 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
+import { Route as ContactRouteImport } from './routes/contact'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppActivityRouteImport } from './routes/app.activity'
+import { Route as AppAuditLogsRouteImport } from './routes/app.audit-logs'
+import { Route as AppChatRouteImport } from './routes/app.chat'
 import { Route as AppDocumentsRouteImport } from './routes/app.documents'
 import { Route as AppFlatsRouteImport } from './routes/app.flats'
 import { Route as AppMembersRouteImport } from './routes/app.members'
 import { Route as AppMoreRouteImport } from './routes/app.more'
 import { Route as AppNotificationsRouteImport } from './routes/app.notifications'
+import { Route as AppPermissionsRouteImport } from './routes/app.permissions'
+import { Route as AppProfileRouteImport } from './routes/app.profile'
+import { Route as AppRegisterTenantRouteImport } from './routes/app.register-tenant'
 import { Route as AppResidentsRouteImport } from './routes/app.residents'
 import { Route as AppSearchRouteImport } from './routes/app.search'
+import { Route as AppSettingsRouteImport } from './routes/app.settings'
+import { Route as AppStaffRouteImport } from './routes/app.staff'
 import { Route as AppTicketsRouteImport } from './routes/app.tickets'
+import { Route as AppUsersRouteImport } from './routes/app.users'
 import { Route as AppVehiclesRouteImport } from './routes/app.vehicles'
+import { Route as AppChatIdRouteImport } from './routes/app.chat.$id'
 import { Route as AppResidentsIdRouteImport } from './routes/app.residents.$id'
 import { Route as AppTicketsIdRouteImport } from './routes/app.tickets.$id'
+import { Route as AppUsersIdRouteImport } from './routes/app.users.$id'
+import { Route as AppUsersCreateRouteImport } from './routes/app.users.create'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -36,9 +51,29 @@ const AppRoute = AppRouteImport.update({
   path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -49,6 +84,16 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppActivityRoute = AppActivityRouteImport.update({
   id: '/activity',
   path: '/activity',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAuditLogsRoute = AppAuditLogsRouteImport.update({
+  id: '/audit-logs',
+  path: '/audit-logs',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppChatRoute = AppChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDocumentsRoute = AppDocumentsRouteImport.update({
@@ -76,6 +121,21 @@ const AppNotificationsRoute = AppNotificationsRouteImport.update({
   path: '/notifications',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPermissionsRoute = AppPermissionsRouteImport.update({
+  id: '/permissions',
+  path: '/permissions',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProfileRoute = AppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRegisterTenantRoute = AppRegisterTenantRouteImport.update({
+  id: '/register-tenant',
+  path: '/register-tenant',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppResidentsRoute = AppResidentsRouteImport.update({
   id: '/residents',
   path: '/residents',
@@ -86,15 +146,35 @@ const AppSearchRoute = AppSearchRouteImport.update({
   path: '/search',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStaffRoute = AppStaffRouteImport.update({
+  id: '/staff',
+  path: '/staff',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTicketsRoute = AppTicketsRouteImport.update({
   id: '/tickets',
   path: '/tickets',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUsersRoute = AppUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
   getParentRoute: () => AppRoute,
 } as any)
 const AppVehiclesRoute = AppVehiclesRouteImport.update({
   id: '/vehicles',
   path: '/vehicles',
   getParentRoute: () => AppRoute,
+} as any)
+const AppChatIdRoute = AppChatIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppChatRoute,
 } as any)
 const AppResidentsIdRoute = AppResidentsIdRouteImport.update({
   id: '/$id',
@@ -106,121 +186,225 @@ const AppTicketsIdRoute = AppTicketsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AppTicketsRoute,
 } as any)
+const AppUsersIdRoute = AppUsersIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppUsersRoute,
+} as any)
+const AppUsersCreateRoute = AppUsersCreateRouteImport.update({
+  id: '/create',
+  path: '/create',
+  getParentRoute: () => AppUsersRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
+  '/contact': typeof ContactRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
+  '/register': typeof RegisterRoute
+  '/terms': typeof TermsRoute
   '/app/activity': typeof AppActivityRoute
+  '/app/audit-logs': typeof AppAuditLogsRoute
+  '/app/chat': typeof AppChatRouteWithChildren
   '/app/documents': typeof AppDocumentsRoute
   '/app/flats': typeof AppFlatsRoute
   '/app/members': typeof AppMembersRoute
   '/app/more': typeof AppMoreRoute
   '/app/notifications': typeof AppNotificationsRoute
+  '/app/permissions': typeof AppPermissionsRoute
+  '/app/profile': typeof AppProfileRoute
+  '/app/register-tenant': typeof AppRegisterTenantRoute
   '/app/residents': typeof AppResidentsRouteWithChildren
   '/app/search': typeof AppSearchRoute
+  '/app/settings': typeof AppSettingsRoute
+  '/app/staff': typeof AppStaffRoute
   '/app/tickets': typeof AppTicketsRouteWithChildren
+  '/app/users': typeof AppUsersRouteWithChildren
   '/app/vehicles': typeof AppVehiclesRoute
   '/app/': typeof AppIndexRoute
+  '/app/chat/$id': typeof AppChatIdRoute
   '/app/residents/$id': typeof AppResidentsIdRoute
   '/app/tickets/$id': typeof AppTicketsIdRoute
+  '/app/users/$id': typeof AppUsersIdRoute
+  '/app/users/create': typeof AppUsersCreateRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/contact': typeof ContactRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
+  '/register': typeof RegisterRoute
+  '/terms': typeof TermsRoute
   '/app/activity': typeof AppActivityRoute
+  '/app/audit-logs': typeof AppAuditLogsRoute
+  '/app/chat': typeof AppChatRouteWithChildren
   '/app/documents': typeof AppDocumentsRoute
   '/app/flats': typeof AppFlatsRoute
   '/app/members': typeof AppMembersRoute
   '/app/more': typeof AppMoreRoute
   '/app/notifications': typeof AppNotificationsRoute
+  '/app/permissions': typeof AppPermissionsRoute
+  '/app/profile': typeof AppProfileRoute
+  '/app/register-tenant': typeof AppRegisterTenantRoute
   '/app/residents': typeof AppResidentsRouteWithChildren
   '/app/search': typeof AppSearchRoute
+  '/app/settings': typeof AppSettingsRoute
+  '/app/staff': typeof AppStaffRoute
   '/app/tickets': typeof AppTicketsRouteWithChildren
+  '/app/users': typeof AppUsersRouteWithChildren
   '/app/vehicles': typeof AppVehiclesRoute
   '/app': typeof AppIndexRoute
+  '/app/chat/$id': typeof AppChatIdRoute
   '/app/residents/$id': typeof AppResidentsIdRoute
   '/app/tickets/$id': typeof AppTicketsIdRoute
+  '/app/users/$id': typeof AppUsersIdRoute
+  '/app/users/create': typeof AppUsersCreateRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
+  '/contact': typeof ContactRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
+  '/register': typeof RegisterRoute
+  '/terms': typeof TermsRoute
   '/app/activity': typeof AppActivityRoute
+  '/app/audit-logs': typeof AppAuditLogsRoute
+  '/app/chat': typeof AppChatRouteWithChildren
   '/app/documents': typeof AppDocumentsRoute
   '/app/flats': typeof AppFlatsRoute
   '/app/members': typeof AppMembersRoute
   '/app/more': typeof AppMoreRoute
   '/app/notifications': typeof AppNotificationsRoute
+  '/app/permissions': typeof AppPermissionsRoute
+  '/app/profile': typeof AppProfileRoute
+  '/app/register-tenant': typeof AppRegisterTenantRoute
   '/app/residents': typeof AppResidentsRouteWithChildren
   '/app/search': typeof AppSearchRoute
+  '/app/settings': typeof AppSettingsRoute
+  '/app/staff': typeof AppStaffRoute
   '/app/tickets': typeof AppTicketsRouteWithChildren
+  '/app/users': typeof AppUsersRouteWithChildren
   '/app/vehicles': typeof AppVehiclesRoute
   '/app/': typeof AppIndexRoute
+  '/app/chat/$id': typeof AppChatIdRoute
   '/app/residents/$id': typeof AppResidentsIdRoute
   '/app/tickets/$id': typeof AppTicketsIdRoute
+  '/app/users/$id': typeof AppUsersIdRoute
+  '/app/users/create': typeof AppUsersCreateRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/app'
+    | '/contact'
     | '/login'
+    | '/privacy'
+    | '/register'
+    | '/terms'
     | '/app/activity'
+    | '/app/audit-logs'
+    | '/app/chat'
     | '/app/documents'
     | '/app/flats'
     | '/app/members'
     | '/app/more'
     | '/app/notifications'
+    | '/app/permissions'
+    | '/app/profile'
+    | '/app/register-tenant'
     | '/app/residents'
     | '/app/search'
+    | '/app/settings'
+    | '/app/staff'
     | '/app/tickets'
+    | '/app/users'
     | '/app/vehicles'
     | '/app/'
+    | '/app/chat/$id'
     | '/app/residents/$id'
     | '/app/tickets/$id'
+    | '/app/users/$id'
+    | '/app/users/create'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/contact'
     | '/login'
+    | '/privacy'
+    | '/register'
+    | '/terms'
     | '/app/activity'
+    | '/app/audit-logs'
+    | '/app/chat'
     | '/app/documents'
     | '/app/flats'
     | '/app/members'
     | '/app/more'
     | '/app/notifications'
+    | '/app/permissions'
+    | '/app/profile'
+    | '/app/register-tenant'
     | '/app/residents'
     | '/app/search'
+    | '/app/settings'
+    | '/app/staff'
     | '/app/tickets'
+    | '/app/users'
     | '/app/vehicles'
     | '/app'
+    | '/app/chat/$id'
     | '/app/residents/$id'
     | '/app/tickets/$id'
+    | '/app/users/$id'
+    | '/app/users/create'
   id:
     | '__root__'
     | '/'
     | '/app'
+    | '/contact'
     | '/login'
+    | '/privacy'
+    | '/register'
+    | '/terms'
     | '/app/activity'
+    | '/app/audit-logs'
+    | '/app/chat'
     | '/app/documents'
     | '/app/flats'
     | '/app/members'
     | '/app/more'
     | '/app/notifications'
+    | '/app/permissions'
+    | '/app/profile'
+    | '/app/register-tenant'
     | '/app/residents'
     | '/app/search'
+    | '/app/settings'
+    | '/app/staff'
     | '/app/tickets'
+    | '/app/users'
     | '/app/vehicles'
     | '/app/'
+    | '/app/chat/$id'
     | '/app/residents/$id'
     | '/app/tickets/$id'
+    | '/app/users/$id'
+    | '/app/users/create'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  ContactRoute: typeof ContactRoute
   LoginRoute: typeof LoginRoute
+  PrivacyRoute: typeof PrivacyRoute
+  RegisterRoute: typeof RegisterRoute
+  TermsRoute: typeof TermsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -239,11 +423,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/': {
@@ -258,6 +470,20 @@ declare module '@tanstack/react-router' {
       path: '/activity'
       fullPath: '/app/activity'
       preLoaderRoute: typeof AppActivityRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/audit-logs': {
+      id: '/app/audit-logs'
+      path: '/audit-logs'
+      fullPath: '/app/audit-logs'
+      preLoaderRoute: typeof AppAuditLogsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/chat': {
+      id: '/app/chat'
+      path: '/chat'
+      fullPath: '/app/chat'
+      preLoaderRoute: typeof AppChatRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/documents': {
@@ -295,6 +521,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppNotificationsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/permissions': {
+      id: '/app/permissions'
+      path: '/permissions'
+      fullPath: '/app/permissions'
+      preLoaderRoute: typeof AppPermissionsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/profile': {
+      id: '/app/profile'
+      path: '/profile'
+      fullPath: '/app/profile'
+      preLoaderRoute: typeof AppProfileRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/register-tenant': {
+      id: '/app/register-tenant'
+      path: '/register-tenant'
+      fullPath: '/app/register-tenant'
+      preLoaderRoute: typeof AppRegisterTenantRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/residents': {
       id: '/app/residents'
       path: '/residents'
@@ -309,11 +556,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSearchRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/settings': {
+      id: '/app/settings'
+      path: '/settings'
+      fullPath: '/app/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/staff': {
+      id: '/app/staff'
+      path: '/staff'
+      fullPath: '/app/staff'
+      preLoaderRoute: typeof AppStaffRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/tickets': {
       id: '/app/tickets'
       path: '/tickets'
       fullPath: '/app/tickets'
       preLoaderRoute: typeof AppTicketsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/users': {
+      id: '/app/users'
+      path: '/users'
+      fullPath: '/app/users'
+      preLoaderRoute: typeof AppUsersRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/vehicles': {
@@ -322,6 +590,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/vehicles'
       preLoaderRoute: typeof AppVehiclesRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/app/chat/$id': {
+      id: '/app/chat/$id'
+      path: '/$id'
+      fullPath: '/app/chat/$id'
+      preLoaderRoute: typeof AppChatIdRouteImport
+      parentRoute: typeof AppChatRoute
     }
     '/app/residents/$id': {
       id: '/app/residents/$id'
@@ -337,8 +612,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTicketsIdRouteImport
       parentRoute: typeof AppTicketsRoute
     }
+    '/app/users/$id': {
+      id: '/app/users/$id'
+      path: '/$id'
+      fullPath: '/app/users/$id'
+      preLoaderRoute: typeof AppUsersIdRouteImport
+      parentRoute: typeof AppUsersRoute
+    }
+    '/app/users/create': {
+      id: '/app/users/create'
+      path: '/create'
+      fullPath: '/app/users/create'
+      preLoaderRoute: typeof AppUsersCreateRouteImport
+      parentRoute: typeof AppUsersRoute
+    }
   }
 }
+
+interface AppChatRouteChildren {
+  AppChatIdRoute: typeof AppChatIdRoute
+}
+
+const AppChatRouteChildren: AppChatRouteChildren = {
+  AppChatIdRoute: AppChatIdRoute,
+}
+
+const AppChatRouteWithChildren =
+  AppChatRoute._addFileChildren(AppChatRouteChildren)
 
 interface AppResidentsRouteChildren {
   AppResidentsIdRoute: typeof AppResidentsIdRoute
@@ -364,30 +664,60 @@ const AppTicketsRouteWithChildren = AppTicketsRoute._addFileChildren(
   AppTicketsRouteChildren,
 )
 
+interface AppUsersRouteChildren {
+  AppUsersIdRoute: typeof AppUsersIdRoute
+  AppUsersCreateRoute: typeof AppUsersCreateRoute
+}
+
+const AppUsersRouteChildren: AppUsersRouteChildren = {
+  AppUsersIdRoute: AppUsersIdRoute,
+  AppUsersCreateRoute: AppUsersCreateRoute,
+}
+
+const AppUsersRouteWithChildren = AppUsersRoute._addFileChildren(
+  AppUsersRouteChildren,
+)
+
 interface AppRouteChildren {
   AppActivityRoute: typeof AppActivityRoute
+  AppAuditLogsRoute: typeof AppAuditLogsRoute
+  AppChatRoute: typeof AppChatRouteWithChildren
   AppDocumentsRoute: typeof AppDocumentsRoute
   AppFlatsRoute: typeof AppFlatsRoute
   AppMembersRoute: typeof AppMembersRoute
   AppMoreRoute: typeof AppMoreRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
+  AppPermissionsRoute: typeof AppPermissionsRoute
+  AppProfileRoute: typeof AppProfileRoute
+  AppRegisterTenantRoute: typeof AppRegisterTenantRoute
   AppResidentsRoute: typeof AppResidentsRouteWithChildren
   AppSearchRoute: typeof AppSearchRoute
+  AppSettingsRoute: typeof AppSettingsRoute
+  AppStaffRoute: typeof AppStaffRoute
   AppTicketsRoute: typeof AppTicketsRouteWithChildren
+  AppUsersRoute: typeof AppUsersRouteWithChildren
   AppVehiclesRoute: typeof AppVehiclesRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppActivityRoute: AppActivityRoute,
+  AppAuditLogsRoute: AppAuditLogsRoute,
+  AppChatRoute: AppChatRouteWithChildren,
   AppDocumentsRoute: AppDocumentsRoute,
   AppFlatsRoute: AppFlatsRoute,
   AppMembersRoute: AppMembersRoute,
   AppMoreRoute: AppMoreRoute,
   AppNotificationsRoute: AppNotificationsRoute,
+  AppPermissionsRoute: AppPermissionsRoute,
+  AppProfileRoute: AppProfileRoute,
+  AppRegisterTenantRoute: AppRegisterTenantRoute,
   AppResidentsRoute: AppResidentsRouteWithChildren,
   AppSearchRoute: AppSearchRoute,
+  AppSettingsRoute: AppSettingsRoute,
+  AppStaffRoute: AppStaffRoute,
   AppTicketsRoute: AppTicketsRouteWithChildren,
+  AppUsersRoute: AppUsersRouteWithChildren,
   AppVehiclesRoute: AppVehiclesRoute,
   AppIndexRoute: AppIndexRoute,
 }
@@ -397,7 +727,11 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  ContactRoute: ContactRoute,
   LoginRoute: LoginRoute,
+  PrivacyRoute: PrivacyRoute,
+  RegisterRoute: RegisterRoute,
+  TermsRoute: TermsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Building2, Eye, EyeOff, Loader2, ShieldCheck, ArrowLeft, Database } from "lucide-react";
 import { toast } from "sonner";
@@ -36,6 +37,7 @@ const DEMO_ACCOUNTS: { role: Role; email: string }[] = [
 ];
 
 function LoginPage() {
+  const { t } = useTranslation();
   const { login, user, ready } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
@@ -54,24 +56,26 @@ function LoginPage() {
     if (saved) setEmail(saved);
   }, []);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError("Enter a valid email address.");
     if (password.length < 6) return setError("Password must be at least 6 characters.");
     setBusy(true);
-    setTimeout(() => {
-      const res = login(email, password);
-      setBusy(false);
-      if (!res.ok) {
-        setError(res.error ?? "Unable to sign in.");
-        return;
-      }
-      if (remember) window.localStorage.setItem("anupam_remember_email", email);
-      else window.localStorage.removeItem("anupam_remember_email");
-      toast.success("Welcome back to Anupam Apartment");
-      navigate({ to: "/app", replace: true });
-    }, 450);
+    
+    const res = await login(email, password);
+    setBusy(false);
+    
+    if (!res.ok) {
+      setError(res.error ?? "Unable to sign in.");
+      return;
+    }
+    
+    if (remember) window.localStorage.setItem("anupam_remember_email", email);
+    else window.localStorage.removeItem("anupam_remember_email");
+    
+    toast.success("Welcome back to Anupam Apartment");
+    navigate({ to: "/app", replace: true });
   };
 
   const fill = (account: { role: Role; email: string }) => {
@@ -97,15 +101,15 @@ function LoginPage() {
             <Building2 className="size-6" />
           </span>
           <div>
-            <h1 className="font-display text-xl font-semibold">Anupam Apartment</h1>
-            <p className="text-xs text-muted-foreground">Sign in to continue</p>
+            <h1 className="font-display text-xl font-semibold">{t("landing.title")}</h1>
+            <p className="text-xs text-muted-foreground">{t("auth.signInToContinue")}</p>
           </div>
         </div>
 
         <Card className="mt-6 gap-4 p-5">
           <form onSubmit={submit} className="space-y-4" noValidate>
             <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t("auth.emailLabel")}</Label>
               <Input
                 id="email"
                 type="email"
@@ -118,7 +122,7 @@ function LoginPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t("auth.passwordLabel")}</Label>
               <div className="relative">
                 <Input
                   id="password"
@@ -173,7 +177,7 @@ function LoginPage() {
 
             <Button type="submit" className="h-12 w-full rounded-xl text-base" disabled={busy}>
               {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-              {busy ? "Signing in…" : "Login"}
+              {busy ? t("auth.loggingIn") : t("auth.login")}
             </Button>
           </form>
         </Card>
@@ -197,9 +201,7 @@ function LoginPage() {
           </div>
         </div>
 
-        <p className="mt-auto pt-8 text-center text-[11px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1"><Database className="size-3" /> Demo Mode — data is stored in your browser only</span>
-        </p>
+
       </div>
     </div>
   );

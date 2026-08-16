@@ -43,11 +43,14 @@ export interface GlobalResults {
   vehicles: Vehicle[];
   flats: Flat[];
   members: Member[];
+  users: import("./db").User[];
+  staff: import("./db").Staff[];
+  tickets: import("./db").Ticket[];
 }
 
 export function globalSearch(term: string): GlobalResults {
   const q = term.trim().toLowerCase();
-  if (q.length < 1) return { residents: [], vehicles: [], flats: [], members: [] };
+  if (q.length < 1) return { residents: [], vehicles: [], flats: [], members: [], users: [], staff: [], tickets: [] };
   const match = (...values: (string | undefined)[]) =>
     values.some((v) => (v ?? "").toLowerCase().replace(/[\s-]/g, "").includes(q.replace(/[\s-]/g, "")));
 
@@ -56,5 +59,8 @@ export function globalSearch(term: string): GlobalResults {
     vehicles: list<Vehicle>(KEYS.vehicles).filter((v) => match(v.number, v.ownerName, v.flatNumber, v.brand, v.model)),
     flats: list<Flat>(KEYS.flats).filter((f) => match(f.number, f.building, f.type)),
     members: list<Member>(KEYS.members).filter((m) => match(m.name, m.flatNumber, m.phone)),
+    users: list<import("./db").User>(KEYS.users).filter((u) => match(u.name, u.email, u.phone, u.role, u.flatNumber)),
+    staff: list<import("./db").Staff>(KEYS.staff).filter((s) => match(s.name, s.role, s.phone, s.agency, s.location)),
+    tickets: list<import("./db").Ticket>(KEYS.tickets).filter((t) => match(t.title, t.description, t.category, t.flatNumber, t.status, t.id)),
   };
 }

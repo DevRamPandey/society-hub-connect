@@ -11,6 +11,7 @@ import {
   type Session,
   type User,
 } from "./db";
+import { api } from "./api";
 
 /** Re-render a component whenever any collection changes. */
 export function useDataVersion() {
@@ -44,8 +45,8 @@ export function useHydrated() {
 interface AuthValue {
   user: User | null;
   ready: boolean;
-  login: (email: string, password: string) => { ok: boolean; error?: string };
-  logout: () => void;
+  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  logout: () => Promise<void>;
   updateProfile: (patch: Partial<User>) => void;
 }
 
@@ -56,45 +57,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    seedIfNeeded();
-    const session = getData<Session | null>(KEYS.session, null);
-    if (session) {
-      const found = list<User>(KEYS.users).find((u) => u.id === session.userId) ?? null;
-      setUser(found && found.active ? found : null);
+    seedIfNeeded(); // keep for other local collections temporarily
+    const initAuth = async () => {
+      try {
+        const res = await api.get("/auth/me");
+        if (res.data.success) {
+          setUser(res.data.data);
+        }
+      } catch (error) {
+        setUser(null);
+      } finally {
+        setReady(true);
+      }
+    };
+    initAuth();
+  }, []);
+
+  const login = useCallback(async (email: string, password: string) => {
+    try {
+      const res = await api.post("/auth/login", { email, password });
+      if (res.data.success) {
+        setUser(res.data.data.user);
+        return { ok: true };
+      }
+      return { ok: false, error: res.data.message || "Failed to login" };
+    } catch (error: any) {
+      return { ok: false, error: error.response?.data?.message || "Failed to login" };
     }
-    setReady(true);
   }, []);
 
-  const login = useCallback((email: string, password: string) => {
-    seedIfNeeded();
-    const found = list<User>(KEYS.users).find(
-      (u) => u.email.toLowerCase() === email.trim().toLowerCase(),
-    );
-    if (!found) return { ok: false, error: "No account found with this email." };
-    if (found.password !== password) return { ok: false, error: "Incorrect password. Try again." };
-    if (!found.active) return { ok: false, error: "This account is deactivated. Contact the admin." };
-    setData<Session>(KEYS.session, { userId: found.id, loggedInAt: new Date().toISOString() });
-    setUser(found);
-    logActivity({
-      user: found.name,
-      role: found.role,
-      action: "Logged in",
-      entity: "Session",
-      description: `${found.name} signed in as ${found.role}.`,
-    });
-    return { ok: true };
-  }, []);
-
-  const logout = useCallback(() => {
-    if (typeof window !== "undefined") window.localStorage.removeItem(KEYS.session);
-    setUser(null);
+  const logout = useCallback(async () => {
+    try {
+      await api.post("/auth/logout");
+    } catch (e) {
+      console.error("Logout error", e);
+    } finally {
+      setUser(null);
+    }
   }, []);
 
   const updateProfile = useCallback(
     (patch: Partial<User>) => {
       if (!user) return;
-      const next = list<User>(KEYS.users).map((u) => (u.id === user.id ? { ...u, ...patch } : u));
-      setData(KEYS.users, next);
+      // In phase 1, we just update local state until we have an update profile API
       setUser({ ...user, ...patch });
     },
     [user],
@@ -128,9 +133,19 @@ export type Permission =
   | "analytics"
   | "flats"
   | "activity"
-  | "documents";
+  | "documents"
+  | "superAdminControl"
+  | "systemSettings"
+  | "manageAdmins"
+  | "viewAuditLogs";
 
 const MATRIX: Record<Role, Permission[]> = {
+  super_admin: [
+    "viewAllResidents", "registerTenant", "markLeft", "manageOwners", "searchVehicle",
+    "manageVehicles", "viewGuards", "manageTickets", "userManagement", "analytics",
+    "flats", "activity", "documents", "superAdminControl", "systemSettings",
+    "manageAdmins", "viewAuditLogs"
+  ],
   admin: [
     "viewAllResidents", "registerTenant", "markLeft", "manageOwners", "searchVehicle",
     "manageVehicles", "viewGuards", "manageTickets", "userManagement", "analytics",
@@ -141,8 +156,8 @@ const MATRIX: Record<Role, Permission[]> = {
     "manageTickets", "analytics", "flats", "activity", "documents",
   ],
   guard: ["searchVehicle"],
-  broker: ["viewAllResidents", "registerTenant", "markLeft", "manageOwners", "searchVehicle", "documents"],
-  owner: ["manageVehicles", "manageTickets", "documents"],
+  broker: ["viewAllResidents", "registerTenant", "markLeft", "manageOwners", "searchVehicle", "documents", "flats"],
+  owner: ["manageVehicles", "manageTickets", "documents", "flats"],
   tenant: ["manageVehicles", "manageTickets", "documents"],
 };
 
@@ -152,6 +167,7 @@ export function can(role: Role | undefined, permission: Permission) {
 }
 
 export const ROLE_LABEL: Record<Role, string> = {
+  super_admin: "Super Admin",
   admin: "Administrator",
   supervisor: "Supervisor",
   guard: "Security Guard",

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Car, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -9,8 +9,10 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader, SearchBar, FilterChips, StatusBadge, EmptyState, ConfirmDialog } from "@/components/common";
-import { useAuth, useCollection, can } from "@/lib/store";
-import { KEYS, addItem, deleteItem, list, logActivity, notify, type Owner, type Tenant, type Vehicle } from "@/lib/db";
+import { useAuth, can } from "@/lib/store";
+import { api } from "@/lib/api";
+import { Loader2 } from "lucide-react";
+import type { Owner, Tenant, Vehicle } from "@/lib/db";
 
 export const Route = createFileRoute("/app/vehicles")({ component: VehiclesPage });
 const TABS = ["All", "Car", "Bike", "Scooter", "Other"] as const;
@@ -18,9 +20,30 @@ const TYPES = ["Car", "Bike", "Scooter", "Other"] as const;
 
 function VehiclesPage() {
   const { user } = useAuth();
-  const vehicles = useCollection<Vehicle>(KEYS.vehicles);
-  const owners = useCollection<Owner>(KEYS.owners);
-  const tenants = useCollection<Tenant>(KEYS.tenants);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [owners, setOwners] = useState<Owner[]>([]);
+  const [tenants, setTenants] = useState<Tenant[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [vRes, oRes, tRes] = await Promise.all([
+          api.get("/vehicles"),
+          api.get("/residents/owners"),
+          api.get("/residents/tenants")
+        ]);
+        setVehicles(vRes.data.data);
+        setOwners(oRes.data.data);
+        setTenants(tRes.data.data);
+      } catch (error) {
+        console.error("Failed to fetch vehicles data", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, [user]);
   const [term, setTerm] = useState("");
   const [tab, setTab] = useState<(typeof TABS)[number]>("All");
   const [open, setOpen] = useState(false);
@@ -35,21 +58,38 @@ function VehiclesPage() {
     .filter((v) => tab === "All" || v.type === tab)
     .filter((v) => `${v.number} ${v.ownerName} ${v.flatNumber} ${v.brand}`.toLowerCase().includes(term.toLowerCase()));
 
-  const save = () => {
-    const number = form.number.toUpperCase().replace(/\s/g, "");
-    if (!/^[A-Z]{2}[0-9]{1,2}[A-Z]{1,3}[0-9]{4}$/.test(number)) return setError("Vehicle number must look like RJ14AB1234.");
-    if (list<Vehicle>(KEYS.vehicles).some((v) => v.number.toUpperCase() === number)) return setError("This vehicle number is already registered.");
+  const save = async () => {
+    const vNumber = form.number.toUpperCase().replace(/\s/g, "");
+    if (!/^[A-Z]{2}[0-9]{1,2}[A-Z]{1,3}[0-9]{4}$/.test(vNumber)) return setError("Vehicle number must look like RJ14AB1234.");
     if (!record) return setError("No resident record linked to your account.");
     if (!form.brand.trim()) return setError("Brand is required.");
-    addItem<Vehicle>(KEYS.vehicles, {
-      number, type: form.type as Vehicle["type"], brand: form.brand, model: form.model, color: form.color,
-      flatNumber: record.flatNumber, ownerName: record.name, parentId: record.id,
-      residentType: user?.role === "owner" ? "Owner" : "Tenant", status: "Active", createdAt: new Date().toISOString(),
-    });
-    logActivity({ user: user?.name ?? "", role: user?.role ?? "owner", action: "Added vehicle", entity: "Vehicle", description: `${user?.name} added vehicle ${number}.` });
-    notify({ title: "Vehicle updated", body: `${number} registered for flat ${record.flatNumber}.`, category: "Vehicle", forRoles: ["admin", "guard", "supervisor"] });
-    setForm({ number: "", type: "Car", brand: "", model: "", color: "" });
-    setError(""); setOpen(false); toast.success("Vehicle added");
+    
+    try {
+      const res = await api.post("/vehicles", {
+        number: vNumber, type: form.type, brand: form.brand, model: form.model, color: form.color,
+        flatNumber: record.flatNumber, ownerName: record.name, residentType: user?.role === "owner" ? "Owner" : "Tenant",
+        parentId: record._id || record.id
+      });
+      if (res.data.success) {
+        setVehicles([res.data.data, ...vehicles]);
+        setForm({ number: "", type: "Car", brand: "", model: "", color: "" });
+        setError(""); setOpen(false); toast.success("Vehicle added");
+      }
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Failed to add vehicle");
+    }
+  };
+
+  const removeVehicle = async () => {
+    if (!confirmId) return;
+    try {
+      await api.patch(`/vehicles/${confirmId}/status`, { status: "Removed" });
+      setVehicles(vehicles.map(v => v.id === confirmId ? { ...v, status: "Removed" } : v));
+      setConfirmId(null); 
+      toast.success("Vehicle removed");
+    } catch (error) {
+      toast.error("Failed to remove vehicle");
+    }
   };
 
   return (
@@ -85,7 +125,9 @@ function VehiclesPage() {
       />
       <SearchBar value={term} onChange={setTerm} placeholder="Search vehicle number, resident or flat" />
       <FilterChips options={TABS} value={tab} onChange={setTab} />
-      {rows.length === 0 ? (
+      {loading ? (
+        <div className="flex justify-center p-8 text-muted-foreground"><Loader2 className="size-6 animate-spin" /></div>
+      ) : rows.length === 0 ? (
         <EmptyState icon={<Car className="size-6" />} title="No vehicles found" description="Add a vehicle to start managing parking information." />
       ) : (
         <div className="space-y-2">
@@ -98,8 +140,8 @@ function VehiclesPage() {
                 <p className="truncate text-[11px] text-muted-foreground">{v.ownerName} · {v.flatNumber}</p>
               </div>
               <StatusBadge status={v.status} />
-              {isResident && v.parentId === record?.id ? (
-                <button onClick={() => setConfirmId(v.id)} aria-label="Delete vehicle" className="text-destructive"><Trash2 className="size-4" /></button>
+              {isResident && (v.parentId === record?.id || v.parentId === (record as any)?._id) ? (
+                <button onClick={() => setConfirmId(v.id || (v as any)._id)} aria-label="Delete vehicle" className="text-destructive"><Trash2 className="size-4" /></button>
               ) : null}
             </Card>
           ))}
@@ -110,8 +152,8 @@ function VehiclesPage() {
         onOpenChange={(v) => !v && setConfirmId(null)}
         title="Delete vehicle?"
         description="The vehicle will no longer be verifiable at the gate."
-        destructive confirmLabel="Delete"
-        onConfirm={() => { if (confirmId) deleteItem(KEYS.vehicles, confirmId); setConfirmId(null); toast.success("Vehicle removed"); }}
+        destructive confirmLabel="Remove"
+        onConfirm={removeVehicle}
       />
     </div>
   );

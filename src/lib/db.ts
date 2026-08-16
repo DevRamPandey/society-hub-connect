@@ -6,7 +6,7 @@
  * against REST/GraphQL; no UI code needs to change.
  */
 
-export type Role = "admin" | "supervisor" | "guard" | "broker" | "owner" | "tenant";
+export type Role = "super_admin" | "admin" | "supervisor" | "guard" | "broker" | "owner" | "tenant";
 
 export type ResidentStatus = "Active" | "Notice Period" | "Left" | "Blocked";
 export type VerificationStatus = "Pending" | "Verified" | "Rejected";
@@ -24,6 +24,7 @@ export interface User {
   role: Role;
   phone: string;
   photo?: string | undefined;
+  aadhaar?: string | undefined;
   flatNumber?: string | undefined;
   active: boolean;
   createdAt: string;
@@ -232,6 +233,11 @@ export const KEYS = {
   logs: "anupam_activity_logs",
   session: "anupam_auth_session",
   seeded: "anupam_seed_version",
+  superAdmins: "anupam_super_admins",
+  roles: "anupam_roles",
+  permissions: "anupam_permissions",
+  systemSettings: "anupam_system_settings",
+  auditLogs: "anupam_audit_logs",
 } as const;
 
 const isBrowser = () => typeof window !== "undefined";
@@ -357,7 +363,7 @@ export const DEMO_PASSWORD = "anupam123";
 
 export function seedIfNeeded(force = false) {
   if (!isBrowser()) return;
-  if (!force && window.localStorage.getItem(KEYS.seeded) === "v1") return;
+  if (!force && window.localStorage.getItem(KEYS.seeded) === "v2") return;
 
   const users: User[] = [];
   const owners: Owner[] = [];
@@ -384,6 +390,7 @@ export function seedIfNeeded(force = false) {
     return u;
   };
 
+  mkUser("Super Admin", "superadmin@anupamapartment.com", "super_admin", 0);
   mkUser("Anupam Admin", "admin@anupamapartment.com", "admin", 1);
   const supUser = mkUser("Ramesh Yadav", "supervisor@anupamapartment.com", "supervisor", 2);
   const guardUser = mkUser("Shyam Singh", "guard@anupamapartment.com", "guard", 3);
@@ -764,7 +771,20 @@ export function seedIfNeeded(force = false) {
   setData(KEYS.messages, messages);
   setData(KEYS.notifications, notifications);
   setData(KEYS.logs, logs);
-  window.localStorage.setItem(KEYS.seeded, "v1");
+  
+  // New Super Admin keys initialization
+  setData(KEYS.superAdmins, [users[0]]);
+  setData(KEYS.roles, []);
+  setData(KEYS.permissions, []);
+  setData(KEYS.systemSettings, {
+    societyName: "Anupam Apartment",
+    address: "Jaipur, Rajasthan",
+    contactEmail: "admin@anupamapartment.com",
+    contactPhone: "+91 9876543210",
+  });
+  setData(KEYS.auditLogs, logs);
+
+  window.localStorage.setItem(KEYS.seeded, "v2");
 }
 
 export function resetDemoData() {

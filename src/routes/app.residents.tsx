@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { PageHeader, SearchBar, FilterChips, StatusBadge, Initials, EmptyState, AccessDenied } from "@/components/common";
-import { useAuth, useCollection } from "@/lib/store";
-import { KEYS, type Owner, type Tenant } from "@/lib/db";
+import { useAuth } from "@/lib/store";
+import { api } from "@/lib/api";
+import { Loader2 } from "lucide-react";
+import type { Owner, Tenant } from "@/lib/db";
 
 export const Route = createFileRoute("/app/residents")({ component: ResidentsPage });
 
@@ -12,8 +14,29 @@ const TABS = ["All", "Owners", "Tenants", "Left"] as const;
 
 function ResidentsPage() {
   const { user } = useAuth();
-  const owners = useCollection<Owner>(KEYS.owners);
-  const tenants = useCollection<Tenant>(KEYS.tenants);
+  const [owners, setOwners] = useState<Owner[]>([]);
+  const [tenants, setTenants] = useState<Tenant[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchResidents = async () => {
+      try {
+        const [oRes, tRes] = await Promise.all([
+          api.get("/residents/owners"),
+          api.get("/residents/tenants")
+        ]);
+        setOwners(oRes.data.data);
+        setTenants(tRes.data.data);
+      } catch (error) {
+        console.error("Failed to fetch residents", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (user && user.role !== "owner" && user.role !== "tenant") {
+      fetchResidents();
+    }
+  }, [user]);
   const [term, setTerm] = useState("");
   const [tab, setTab] = useState<(typeof TABS)[number]>("All");
 
@@ -32,7 +55,9 @@ function ResidentsPage() {
       <PageHeader title="Residents" subtitle={`${owners.length} owners · ${tenants.length} tenants`} />
       <SearchBar value={term} onChange={setTerm} placeholder="Search by name, flat or phone" />
       <FilterChips options={TABS} value={tab} onChange={setTab} />
-      {rows.length === 0 ? (
+      {loading ? (
+        <div className="flex justify-center p-8 text-muted-foreground"><Loader2 className="size-6 animate-spin" /></div>
+      ) : rows.length === 0 ? (
         <EmptyState title="No residents found" description="Try a different search term or filter." />
       ) : (
         <div className="space-y-2">

@@ -24,9 +24,7 @@ function MorePage() {
           </Link>
         ))}
       </Card>
-      <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
-        <Database className="size-3" /> Demo Mode — Local Storage
-      </p>
+
       <Button
         variant="outline"
         className="w-full rounded-xl text-destructive"
