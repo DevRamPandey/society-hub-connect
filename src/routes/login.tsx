@@ -27,14 +27,7 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
-const DEMO_ACCOUNTS: { role: Role; email: string }[] = [
-  { role: "admin", email: "admin@anupamapartment.com" },
-  { role: "supervisor", email: "supervisor@anupamapartment.com" },
-  { role: "guard", email: "guard@anupamapartment.com" },
-  { role: "broker", email: "broker@anupamapartment.com" },
-  { role: "owner", email: "owner@anupamapartment.com" },
-  { role: "tenant", email: "tenant@anupamapartment.com" },
-];
+
 
 function LoginPage() {
   const { t } = useTranslation();
@@ -78,11 +71,7 @@ function LoginPage() {
     navigate({ to: "/app", replace: true });
   };
 
-  const fill = (account: { role: Role; email: string }) => {
-    setEmail(account.email);
-    setPassword(DEMO_PASSWORD);
-    setError(null);
-  };
+
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
@@ -182,24 +171,7 @@ function LoginPage() {
           </form>
         </Card>
 
-        <div className="mt-6">
-          <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <ShieldCheck className="size-3.5" /> Demo accounts — tap to fill (password: {DEMO_PASSWORD})
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {DEMO_ACCOUNTS.map((a) => (
-              <button
-                key={a.role}
-                type="button"
-                onClick={() => fill(a)}
-                className="rounded-xl border border-border bg-card p-3 text-left transition-colors hover:border-primary/50 hover:bg-primary/5"
-              >
-                <p className="text-sm font-medium">{ROLE_LABEL[a.role]}</p>
-                <p className="truncate text-[11px] text-muted-foreground">{a.email}</p>
-              </button>
-            ))}
-          </div>
-        </div>
+
 
 
       </div>

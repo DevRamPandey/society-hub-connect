@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Building2, Eye, EyeOff, Loader2, ArrowLeft } from "lucide-react";
+import { Building2, Eye, EyeOff, Loader2, ArrowLeft, UploadCloud, Plus, Trash2, Check, ChevronRight, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,38 +21,143 @@ export const Route = createFileRoute("/register")({
   component: RegisterPage,
 });
 
+const STEPS = ["Personal Info", "Family Members", "Vehicles"];
+
+const FilePreview = ({ file }: { file: File | null }) => {
+  if (!file) return null;
+  if (file.type.startsWith("image/")) {
+    return <img src={URL.createObjectURL(file)} alt="Preview" className="mt-2 h-20 w-20 object-cover rounded-xl border shadow-sm" />;
+  }
+  return (
+    <div className="mt-2 flex items-center gap-2 text-sm text-green-600 bg-green-500/10 p-2 rounded-xl border border-green-500/20">
+      <FileText className="size-4" /> <span className="truncate">{file.name}</span>
+    </div>
+  );
+};
+
 function RegisterPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"owner" | "tenant">("owner");
-  const [show, setShow] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState(0);
   const [success, setSuccess] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  // Form States
+  const [primaryDetails, setPrimaryDetails] = useState({
+    name: "", email: "", phone: "", password: "", role: "tenant", 
+    flatNumber: "", aadhaar: "", rentAmount: "", moveInDate: "",
+    photoFile: null as File | null, aadhaarFile: null as File | null, rentAgreementFile: null as File | null
+  });
+
+  const [members, setMembers] = useState<any[]>([]);
+  const [vehicles, setVehicles] = useState<any[]>([]);
+  const [showPwd, setShowPwd] = useState(false);
+
+  const addMember = () => setMembers([...members, { name: "", phone: "", aadhaar: "", relationship: "", photoFile: null, aadhaarFile: null }]);
+  const removeMember = (index: number) => setMembers(members.filter((_, i) => i !== index));
+  const updateMember = (index: number, field: string, value: any) => {
+    const updated = [...members];
+    updated[index][field] = value;
+    setMembers(updated);
+  };
+
+  const addVehicle = () => setVehicles([...vehicles, { number: "", type: "Car", brand: "", model: "", color: "", ownerName: "", rcFile: null, imageFile: null }]);
+  const removeVehicle = (index: number) => setVehicles(vehicles.filter((_, i) => i !== index));
+  const updateVehicle = (index: number, field: string, value: any) => {
+    const updated = [...vehicles];
+    updated[index][field] = value;
+    setVehicles(updated);
+  };
+
+  const uploadFile = async (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await api.post("/upload", formData, {
+      headers: { "Content-Type": "multipart/form-data" }
+    });
+    return res.data.data.url;
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    if (!name.trim()) return setError("Please enter your full name.");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError("Enter a valid email address.");
-    if (phone.length < 10) return setError("Enter a valid phone number.");
-    if (password.length < 6) return setError("Password must be at least 6 characters.");
     
+    const phoneRegex = /^[6-9]\d{9}$/;
+    const aadhaarRegex = /^\d{12}$/;
+    const flatRegex = /^[A-Z]\d-\d{3,4}$/;
+
+    if (step < STEPS.length - 1) {
+      if (step === 0) {
+        if (!primaryDetails.name || !primaryDetails.email || !primaryDetails.password || !primaryDetails.phone || !primaryDetails.flatNumber) {
+          return toast.error("Please fill all required primary details.");
+        }
+        if (!phoneRegex.test(primaryDetails.phone)) return toast.error("Invalid phone number format. Must be 10 digits starting with 6-9.");
+        if (primaryDetails.aadhaar && !aadhaarRegex.test(primaryDetails.aadhaar)) return toast.error("Aadhaar must be exactly 12 digits.");
+        if (!flatRegex.test(primaryDetails.flatNumber)) return toast.error("Flat number must be in format like B3-1006 or A1-609.");
+      } else if (step === 1) {
+        for (const m of members) {
+          if (m.phone && !phoneRegex.test(m.phone)) return toast.error(`Invalid phone format for member: ${m.name || 'Unnamed'}`);
+          if (m.aadhaar && !aadhaarRegex.test(m.aadhaar)) return toast.error(`Aadhaar must be exactly 12 digits for member: ${m.name || 'Unnamed'}`);
+        }
+      }
+      setStep(step + 1);
+      return;
+    }
+
     setBusy(true);
     try {
-      const res = await api.post("/auth/register", {
-        name, email, phone, password, role
-      });
+      // 1. Upload Primary Images
+      let photo = "", aadhaarImage = "", rentAgreement = "";
+      if (primaryDetails.photoFile) photo = await uploadFile(primaryDetails.photoFile);
+      if (primaryDetails.aadhaarFile) aadhaarImage = await uploadFile(primaryDetails.aadhaarFile);
+      if (primaryDetails.rentAgreementFile) rentAgreement = await uploadFile(primaryDetails.rentAgreementFile);
+
+      // 2. Upload Members Images
+      const membersData = await Promise.all(members.map(async (m) => {
+        let mPhoto = "", mAadhaar = "";
+        if (m.photoFile) mPhoto = await uploadFile(m.photoFile);
+        if (m.aadhaarFile) mAadhaar = await uploadFile(m.aadhaarFile);
+        return {
+          name: m.name, phone: m.phone, aadhaar: m.aadhaar, relationship: m.relationship,
+          photo: mPhoto, aadhaarImage: mAadhaar
+        };
+      }));
+
+      // 3. Upload Vehicles Images
+      const vehiclesData = await Promise.all(vehicles.map(async (v) => {
+        let rc = "", img = "";
+        if (v.rcFile) rc = await uploadFile(v.rcFile);
+        if (v.imageFile) img = await uploadFile(v.imageFile);
+        return {
+          number: v.number, type: v.type, brand: v.brand, model: v.model,
+          color: v.color, ownerName: v.ownerName, rc, image: img
+        };
+      }));
+
+      // 4. Construct Final Payload
+      const payload = {
+        name: primaryDetails.name,
+        email: primaryDetails.email,
+        phone: primaryDetails.phone,
+        password: primaryDetails.password,
+        role: primaryDetails.role,
+        flatNumber: primaryDetails.flatNumber,
+        aadhaar: primaryDetails.aadhaar,
+        rentAmount: primaryDetails.rentAmount ? Number(primaryDetails.rentAmount) : undefined,
+        moveInDate: primaryDetails.moveInDate || undefined,
+        rentAgreement,
+        photo,
+        aadhaarImage,
+        members: membersData,
+        vehicles: vehiclesData
+      };
+
+      const res = await api.post("/auth/register", payload);
       if (res.data.success) {
         setSuccess(true);
         toast.success("Registration successful!");
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || "Registration failed. Please try again.");
+      toast.error(err.response?.data?.message || "Registration failed. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -61,18 +166,14 @@ function RegisterPage() {
   if (success) {
     return (
       <div className="relative min-h-screen overflow-hidden bg-background">
-        <div className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute -top-24 -left-20 size-72 rounded-full bg-primary/15 blur-3xl animate-float-slow" />
-          <div className="absolute right-0 bottom-0 size-80 rounded-full bg-accent/20 blur-3xl animate-float-slow" />
-        </div>
         <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-6 text-center">
           <span className="mx-auto grid size-16 place-items-center rounded-full bg-primary/10 text-primary mb-6">
             <Building2 className="size-8" />
           </span>
           <h1 className="font-display text-2xl font-bold mb-3">Registration Successful</h1>
           <p className="text-muted-foreground mb-8">
-            Your account has been created, but it requires approval from the society administrator before you can log in. 
-            You will be notified once your account is activated.
+            Your account has been created and is pending approval from the society administrator. 
+            You will be notified once activated.
           </p>
           <Button asChild size="lg" className="rounded-xl w-full">
             <Link to="/login">Return to Login</Link>
@@ -83,120 +184,273 @@ function RegisterPage() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background">
+    <div className="relative min-h-screen overflow-hidden bg-background pb-20">
       <div className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute -top-24 -left-20 size-72 rounded-full bg-primary/15 blur-3xl animate-float-slow" />
         <div className="absolute right-0 bottom-0 size-80 rounded-full bg-accent/20 blur-3xl animate-float-slow" />
       </div>
 
-      <div className="mx-auto flex min-h-screen max-w-md flex-col px-4 py-6">
+      <div className="mx-auto flex min-h-screen max-w-3xl flex-col px-4 py-6">
         <Link to="/" className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary">
           <ArrowLeft className="size-4" /> Back to home
         </Link>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 mb-8">
           <span className="grid size-12 place-items-center rounded-2xl gradient-brand text-primary-foreground">
             <Building2 className="size-6" />
           </span>
           <div>
-            <h1 className="font-display text-xl font-semibold">{t("auth.createAccount")}</h1>
-            <p className="text-xs text-muted-foreground">{t("auth.enterDetails")}</p>
+            <h1 className="font-display text-xl font-semibold">Comprehensive Registration</h1>
+            <p className="text-xs text-muted-foreground">Join the community</p>
           </div>
         </div>
 
-        <Card className="mt-6 gap-4 p-5">
-          <form onSubmit={submit} className="space-y-4" noValidate>
-            <div className="space-y-1.5">
-              <Label htmlFor="name">{t("auth.nameLabel")}</Label>
-              <Input
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Rahul Sharma"
-                className="h-12 rounded-xl"
-              />
-            </div>
-            
-            <div className="space-y-1.5">
-              <Label htmlFor="email">{t("auth.emailLabel")}</Label>
-              <Input
-                id="email"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="h-12 rounded-xl"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="phone">Phone Number</Label>
-              <Input
-                id="phone"
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+91 9876543210"
-                className="h-12 rounded-xl"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>{t("auth.roleLabel")}</Label>
-              <Select value={role} onValueChange={(v: "owner" | "tenant") => setRole(v)}>
-                <SelectTrigger className="h-12 rounded-xl bg-background border-input">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="owner">{t("auth.ownerRole")}</SelectItem>
-                  <SelectItem value="tenant">{t("auth.tenantRole")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="password">{t("auth.passwordLabel")}</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={show ? "text" : "password"}
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="h-12 rounded-xl pr-11"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShow((s) => !s)}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground"
+        {/* Step Indicator */}
+        <div className="flex justify-between relative mb-8">
+          <div className="absolute left-0 top-1/2 w-full h-1 bg-accent -z-10 -translate-y-1/2"></div>
+          <div 
+            className="absolute left-0 top-1/2 h-1 bg-primary -z-10 -translate-y-1/2 transition-all duration-300"
+            style={{ width: `${(step / (STEPS.length - 1)) * 100}%` }}
+          ></div>
+          
+          {STEPS.map((label, i) => {
+            const isActive = i === step;
+            const isDone = i < step;
+            return (
+              <div key={label} className="flex flex-col items-center gap-2 bg-background px-2">
+                <div className={`grid size-8 place-items-center rounded-full border-2 text-sm font-semibold transition-colors
+                  ${isActive ? 'border-primary bg-primary text-primary-foreground' : 
+                    isDone ? 'border-primary bg-primary text-primary-foreground' : 
+                    'border-muted bg-background text-muted-foreground'}`}
                 >
-                  {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                </button>
+                  {isDone ? <Check className="size-4" /> : i + 1}
+                </div>
+                <span className={`text-xs hidden sm:block ${isActive || isDone ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
+                  {label}
+                </span>
               </div>
+            );
+          })}
+        </div>
+
+        <Card className="p-5">
+          <form onSubmit={submit} className="space-y-6" noValidate>
+            
+            {step === 0 && (
+              <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label>Full Name *</Label>
+                    <Input value={primaryDetails.name} onChange={(e) => setPrimaryDetails({...primaryDetails, name: e.target.value})} className="h-12 rounded-xl" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Email *</Label>
+                    <Input type="email" value={primaryDetails.email} onChange={(e) => setPrimaryDetails({...primaryDetails, email: e.target.value})} className="h-12 rounded-xl" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Phone *</Label>
+                    <Input type="tel" value={primaryDetails.phone} onChange={(e) => setPrimaryDetails({...primaryDetails, phone: e.target.value})} placeholder="9876543210" className="h-12 rounded-xl" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Role *</Label>
+                    <Select value={primaryDetails.role} onValueChange={(v) => setPrimaryDetails({...primaryDetails, role: v})}>
+                      <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="owner">Owner</SelectItem>
+                        <SelectItem value="tenant">Tenant</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Password *</Label>
+                    <div className="relative">
+                      <Input type={showPwd ? "text" : "password"} value={primaryDetails.password} onChange={(e) => setPrimaryDetails({...primaryDetails, password: e.target.value})} className="h-12 rounded-xl pr-11" />
+                      <button type="button" onClick={() => setShowPwd(!showPwd)} className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground">
+                        {showPwd ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Flat Number *</Label>
+                    <Input value={primaryDetails.flatNumber} onChange={(e) => setPrimaryDetails({...primaryDetails, flatNumber: e.target.value.toUpperCase()})} placeholder="e.g. B3-1006" className="h-12 rounded-xl" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Aadhaar Number</Label>
+                    <Input value={primaryDetails.aadhaar} onChange={(e) => setPrimaryDetails({...primaryDetails, aadhaar: e.target.value})} placeholder="12 digit Aadhaar" className="h-12 rounded-xl" />
+                  </div>
+                  {primaryDetails.role === "tenant" && (
+                    <>
+                      <div className="space-y-1.5">
+                        <Label>Move-in Date</Label>
+                        <Input type="date" value={primaryDetails.moveInDate} onChange={(e) => setPrimaryDetails({...primaryDetails, moveInDate: e.target.value})} className="h-12 rounded-xl" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>Rent Amount (₹)</Label>
+                        <Input type="number" value={primaryDetails.rentAmount} onChange={(e) => setPrimaryDetails({...primaryDetails, rentAmount: e.target.value})} className="h-12 rounded-xl" />
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Profile Photo</Label>
+                    <Input type="file" accept="image/*" onChange={(e) => setPrimaryDetails({...primaryDetails, photoFile: e.target.files?.[0] || null})} />
+                    <FilePreview file={primaryDetails.photoFile} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Aadhaar Card Image (or Ownership proof)</Label>
+                    <Input type="file" accept="image/*,.pdf" onChange={(e) => setPrimaryDetails({...primaryDetails, aadhaarFile: e.target.files?.[0] || null})} />
+                    <FilePreview file={primaryDetails.aadhaarFile} />
+                  </div>
+                  {primaryDetails.role === "tenant" && (
+                    <div className="space-y-2 md:col-span-2">
+                      <Label>Rent Agreement Document</Label>
+                      <Input type="file" accept="image/*,.pdf" onChange={(e) => setPrimaryDetails({...primaryDetails, rentAgreementFile: e.target.files?.[0] || null})} />
+                      <FilePreview file={primaryDetails.rentAgreementFile} />
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {step === 1 && (
+              <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
+                <div className="flex justify-between items-center">
+                  <h3 className="font-semibold text-lg">Family Members</h3>
+                  <Button type="button" variant="outline" size="sm" onClick={addMember} className="rounded-xl">
+                    <Plus className="size-4 mr-1" /> Add Member
+                  </Button>
+                </div>
+                
+                {members.length === 0 ? (
+                  <p className="text-muted-foreground text-sm text-center py-4">No family members added. Click the button above to add one.</p>
+                ) : (
+                  <div className="space-y-6">
+                    {members.map((m, i) => (
+                      <Card key={i} className="p-4 relative">
+                        <Button type="button" variant="ghost" size="icon" onClick={() => removeMember(i)} className="absolute top-2 right-2 text-destructive">
+                          <Trash2 className="size-4" />
+                        </Button>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                          <div className="space-y-1.5">
+                            <Label>Name</Label>
+                            <Input value={m.name} onChange={(e) => updateMember(i, "name", e.target.value)} />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label>Relationship</Label>
+                            <Input value={m.relationship} onChange={(e) => updateMember(i, "relationship", e.target.value)} placeholder="e.g. Spouse, Son" />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label>Phone</Label>
+                            <Input value={m.phone} onChange={(e) => updateMember(i, "phone", e.target.value)} placeholder="9876543210" />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label>Aadhaar Number</Label>
+                            <Input value={m.aadhaar} onChange={(e) => updateMember(i, "aadhaar", e.target.value)} placeholder="12 digit Aadhaar" />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label>Photo</Label>
+                            <Input type="file" accept="image/*" onChange={(e) => updateMember(i, "photoFile", e.target.files?.[0])} />
+                            <FilePreview file={m.photoFile} />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label>Aadhaar Image</Label>
+                            <Input type="file" accept="image/*,.pdf" onChange={(e) => updateMember(i, "aadhaarFile", e.target.files?.[0])} />
+                            <FilePreview file={m.aadhaarFile} />
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {step === 2 && (
+              <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
+                <div className="flex justify-between items-center">
+                  <h3 className="font-semibold text-lg">Vehicles</h3>
+                  <Button type="button" variant="outline" size="sm" onClick={addVehicle} className="rounded-xl">
+                    <Plus className="size-4 mr-1" /> Add Vehicle
+                  </Button>
+                </div>
+                
+                {vehicles.length === 0 ? (
+                  <p className="text-muted-foreground text-sm text-center py-4">No vehicles added.</p>
+                ) : (
+                  <div className="space-y-6">
+                    {vehicles.map((v, i) => (
+                      <Card key={i} className="p-4 relative">
+                        <Button type="button" variant="ghost" size="icon" onClick={() => removeVehicle(i)} className="absolute top-2 right-2 text-destructive">
+                          <Trash2 className="size-4" />
+                        </Button>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                          <div className="space-y-1.5">
+                            <Label>Vehicle Number</Label>
+                            <Input value={v.number} onChange={(e) => updateVehicle(i, "number", e.target.value)} placeholder="MH 12 AB 1234" />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label>Owner Name</Label>
+                            <Input value={v.ownerName} onChange={(e) => updateVehicle(i, "ownerName", e.target.value)} />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label>Type</Label>
+                            <Select value={v.type} onValueChange={(val) => updateVehicle(i, "type", val)}>
+                              <SelectTrigger><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="Car">Car (4 Wheeler)</SelectItem>
+                                <SelectItem value="Bike">Bike (2 Wheeler)</SelectItem>
+                                <SelectItem value="Scooter">Scooter (2 Wheeler)</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label>Brand & Model</Label>
+                            <div className="flex gap-2">
+                              <Input value={v.brand} onChange={(e) => updateVehicle(i, "brand", e.target.value)} placeholder="Brand" />
+                              <Input value={v.model} onChange={(e) => updateVehicle(i, "model", e.target.value)} placeholder="Model" />
+                            </div>
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label>Color</Label>
+                            <Input value={v.color} onChange={(e) => updateVehicle(i, "color", e.target.value)} />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label>Vehicle Photo</Label>
+                            <Input type="file" accept="image/*" onChange={(e) => updateVehicle(i, "imageFile", e.target.files?.[0])} />
+                            <FilePreview file={v.imageFile} />
+                          </div>
+                          <div className="space-y-1.5 md:col-span-2">
+                            <Label>RC Copy</Label>
+                            <Input type="file" accept="image/*,.pdf" onChange={(e) => updateVehicle(i, "rcFile", e.target.files?.[0])} />
+                            <FilePreview file={v.rcFile} />
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex gap-4 pt-4 border-t">
+              {step > 0 && (
+                <Button type="button" variant="outline" onClick={() => setStep(step - 1)} className="h-12 rounded-xl flex-1 max-w-[120px]">
+                  Back
+                </Button>
+              )}
+              <Button type="submit" className="h-12 flex-1 rounded-xl" disabled={busy}>
+                {busy && <Loader2 className="size-4 animate-spin mr-2" />}
+                {step < STEPS.length - 1 ? (
+                  <>Continue <ChevronRight className="size-4 ml-1" /></>
+                ) : (
+                  <>{busy ? "Submitting..." : "Complete Registration"}</>
+                )}
+              </Button>
             </div>
-
-            {error ? (
-              <p className="rounded-xl border border-destructive/25 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                {error}
-              </p>
-            ) : null}
-
-            <Button type="submit" className="h-12 w-full rounded-xl text-base" disabled={busy}>
-              {busy ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
-              {busy ? t("auth.creatingAccount") : t("auth.register")}
-            </Button>
           </form>
         </Card>
-        
-        <p className="mt-8 text-center text-sm text-muted-foreground">
-          {t("auth.alreadyHaveAccount")}{" "}
-          <Link to="/login" className="font-semibold text-primary hover:underline">
-            {t("auth.login")}
-          </Link>
-        </p>
       </div>
     </div>
   );
