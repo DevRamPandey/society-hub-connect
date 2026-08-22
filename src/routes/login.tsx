@@ -137,25 +137,13 @@ function LoginPage() {
               <label className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Checkbox checked={remember} onCheckedChange={(v) => setRemember(Boolean(v))} /> Remember me
               </label>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <button type="button" className="text-sm font-medium text-primary">Forgot password?</button>
-                </DialogTrigger>
-                <DialogContent className="max-w-sm rounded-2xl">
-                  <DialogHeader>
-                    <DialogTitle>Reset your password</DialogTitle>
-                    <DialogDescription>
-                      In this demo the society office resets passwords manually. Every demo account uses the
-                      password <strong>{DEMO_PASSWORD}</strong>.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <DialogFooter>
-                    <Button className="w-full" onClick={() => toast.success("Reset instructions sent (demo)")}>
-                      Send reset link
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
+              <button 
+                type="button" 
+                className="text-sm font-medium text-primary" 
+                onClick={() => toast.info("Please contact IT support 8787068135 to get a new password")}
+              >
+                Forgot password?
+              </button>
             </div>
 
             {error ? (

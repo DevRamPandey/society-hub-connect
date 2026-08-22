@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
@@ -10,6 +10,7 @@ import { KEYS, type AppNotification, type Role } from "@/lib/db";
 import { Initials } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { api } from "@/lib/api";
 
 export interface NavItem {
   to: string;
@@ -108,10 +109,19 @@ export function sidebarNav(role: Role): NavItem[] {
         { to: "/app/documents", label: "Documents", icon: ICONS.docs },
         ...common,
       ];
-    default:
+    case "owner":
       return [
         ...base,
         { to: "/app/flats", label: "My Flats", icon: ICONS.flats },
+        { to: "/app/tickets", label: "My Tickets", icon: ICONS.ticket },
+        { to: "/app/vehicles", label: "My Vehicles", icon: ICONS.vehicles },
+        { to: "/app/members", label: "Family Members", icon: ICONS.residents },
+        { to: "/app/documents", label: "Documents", icon: ICONS.docs },
+        ...common,
+      ];
+    default:
+      return [
+        ...base,
         { to: "/app/tickets", label: "My Tickets", icon: ICONS.ticket },
         { to: "/app/vehicles", label: "My Vehicles", icon: ICONS.vehicles },
         { to: "/app/members", label: "Family Members", icon: ICONS.residents },
@@ -168,9 +178,19 @@ export function bottomNav(role: Role): NavItem[] {
 
 function useUnreadCount() {
   const { user } = useAuth();
-  const notifications = useCollection<AppNotification>(KEYS.notifications);
-  if (!user) return 0;
-  return notifications.filter((n) => !n.read && n.forRoles.includes(user.role)).length;
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => {
+    if (!user) return;
+    api.get("/notifications")
+      .then(res => {
+        const mine = res.data?.data || [];
+        setUnread(mine.filter((n: any) => !n.read).length);
+      })
+      .catch(() => {});
+  }, [user]);
+
+  return unread;
 }
 
 export function AppShell({ children }: { children: ReactNode }) {

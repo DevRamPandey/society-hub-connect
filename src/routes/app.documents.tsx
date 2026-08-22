@@ -1,21 +1,33 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { FileText, Download, Upload } from "lucide-react";
+import { FileText, Download, Upload, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader, SearchBar, FilterChips, StatusBadge, EmptyState, formatDate } from "@/components/common";
-import { useAuth, useCollection } from "@/lib/store";
-import { KEYS, type DocumentRecord } from "@/lib/db";
+import { useAuth } from "@/lib/store";
+import { api } from "@/lib/api";
 
 export const Route = createFileRoute("/app/documents")({ component: DocumentsPage });
 const TABS = ["All", "Aadhaar", "Rent Agreement", "Ownership Proof"] as const;
 
 function DocumentsPage() {
   const { user } = useAuth();
-  const docs = useCollection<DocumentRecord>(KEYS.documents);
+  const [docs, setDocs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [term, setTerm] = useState("");
   const [tab, setTab] = useState<(typeof TABS)[number]>("All");
+  
+  useEffect(() => {
+    api.get("/documents").then(res => {
+      setDocs(res.data.data);
+    }).catch(() => {
+      toast.error("Failed to load documents");
+    }).finally(() => {
+      setLoading(false);
+    });
+  }, []);
+
   const isResident = user?.role === "owner" || user?.role === "tenant";
   const rows = docs
     .filter((d) => (isResident ? d.ownerName === user?.name : true))
@@ -26,12 +38,14 @@ function DocumentsPage() {
     <div className="space-y-4">
       <PageHeader title="Documents" subtitle="Aadhaar, agreements, ownership proofs and RC copies" />
       <p className="rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning-foreground">
-        Sensitive identity numbers are always masked. This demo stores metadata only.
+        Sensitive identity numbers are always masked.
       </p>
       <SearchBar value={term} onChange={setTerm} placeholder="Search documents" />
       <FilterChips options={TABS} value={tab} onChange={setTab} />
-      {rows.length === 0 ? (
-        <EmptyState icon={<FileText className="size-6" />} title="No documents found" description="Upload a document to keep resident records complete." actionLabel="Upload document" onAction={() => toast.info("Uploads are simulated in demo mode")} />
+      {loading ? (
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>
+      ) : rows.length === 0 ? (
+        <EmptyState icon={<FileText className="size-6" />} title="No documents found" description="Upload a document to keep resident records complete." actionLabel="Upload document" onAction={() => { toast.info("Uploads are simulated in demo mode"); }} />
       ) : (
         <div className="space-y-2">
           {rows.map((d) => (

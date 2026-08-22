@@ -15,7 +15,7 @@ import { api } from "@/lib/api";
 import { Loader2 } from "lucide-react";
 import type { Ticket, TicketPriority } from "@/lib/db";
 
-export const Route = createFileRoute("/app/tickets")({ component: TicketsPage });
+export const Route = createFileRoute("/app/tickets/")({ component: TicketsPage });
 const TABS = ["All", "Open", "In Progress", "Waiting for Resident", "Resolved", "Closed"] as const;
 const CATEGORIES = ["Maintenance", "Electrical", "Plumbing", "Security", "Cleaning", "Parking", "Water", "Other"];
 const PRIORITIES: TicketPriority[] = ["Low", "Medium", "High", "Urgent"];

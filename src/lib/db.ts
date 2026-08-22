@@ -89,6 +89,7 @@ export interface Member {
   residentType: "Owner" | "Tenant";
   parentId: string;
   photo?: string | undefined;
+  aadhaarImage?: string | undefined;
   status: ResidentStatus;
   createdAt: string;
 }

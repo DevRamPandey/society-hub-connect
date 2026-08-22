@@ -10,7 +10,7 @@ import { useAuth, can, useCollection, ROLE_LABEL } from "@/lib/store";
 import { KEYS, type User, type Role, updateItem } from "@/lib/db";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/app/users")({ component: UsersPage });
+export const Route = createFileRoute("/app/users/")({ component: UsersPage });
 
 const TABS = ["All", "Pending", "admin", "supervisor", "guard", "broker", "owner", "tenant"] as const;
 

@@ -19,7 +19,6 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppActivityRouteImport } from './routes/app.activity'
 import { Route as AppAuditLogsRouteImport } from './routes/app.audit-logs'
-import { Route as AppChatRouteImport } from './routes/app.chat'
 import { Route as AppDocumentsRouteImport } from './routes/app.documents'
 import { Route as AppFlatsRouteImport } from './routes/app.flats'
 import { Route as AppMembersRouteImport } from './routes/app.members'
@@ -28,16 +27,17 @@ import { Route as AppNotificationsRouteImport } from './routes/app.notifications
 import { Route as AppPermissionsRouteImport } from './routes/app.permissions'
 import { Route as AppProfileRouteImport } from './routes/app.profile'
 import { Route as AppRegisterTenantRouteImport } from './routes/app.register-tenant'
-import { Route as AppResidentsRouteImport } from './routes/app.residents'
 import { Route as AppSearchRouteImport } from './routes/app.search'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppStaffRouteImport } from './routes/app.staff'
-import { Route as AppTicketsRouteImport } from './routes/app.tickets'
-import { Route as AppUsersRouteImport } from './routes/app.users'
 import { Route as AppVehiclesRouteImport } from './routes/app.vehicles'
+import { Route as AppChatIndexRouteImport } from './routes/app.chat.index'
 import { Route as AppChatIdRouteImport } from './routes/app.chat.$id'
+import { Route as AppResidentsIndexRouteImport } from './routes/app.residents.index'
 import { Route as AppResidentsIdRouteImport } from './routes/app.residents.$id'
+import { Route as AppTicketsIndexRouteImport } from './routes/app.tickets.index'
 import { Route as AppTicketsIdRouteImport } from './routes/app.tickets.$id'
+import { Route as AppUsersIndexRouteImport } from './routes/app.users.index'
 import { Route as AppUsersIdRouteImport } from './routes/app.users.$id'
 import { Route as AppUsersCreateRouteImport } from './routes/app.users.create'
 
@@ -91,11 +91,6 @@ const AppAuditLogsRoute = AppAuditLogsRouteImport.update({
   path: '/audit-logs',
   getParentRoute: () => AppRoute,
 } as any)
-const AppChatRoute = AppChatRouteImport.update({
-  id: '/chat',
-  path: '/chat',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppDocumentsRoute = AppDocumentsRouteImport.update({
   id: '/documents',
   path: '/documents',
@@ -136,11 +131,6 @@ const AppRegisterTenantRoute = AppRegisterTenantRouteImport.update({
   path: '/register-tenant',
   getParentRoute: () => AppRoute,
 } as any)
-const AppResidentsRoute = AppResidentsRouteImport.update({
-  id: '/residents',
-  path: '/residents',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppSearchRoute = AppSearchRouteImport.update({
   id: '/search',
   path: '/search',
@@ -156,45 +146,55 @@ const AppStaffRoute = AppStaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => AppRoute,
 } as any)
-const AppTicketsRoute = AppTicketsRouteImport.update({
-  id: '/tickets',
-  path: '/tickets',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppUsersRoute = AppUsersRouteImport.update({
-  id: '/users',
-  path: '/users',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppVehiclesRoute = AppVehiclesRouteImport.update({
   id: '/vehicles',
   path: '/vehicles',
   getParentRoute: () => AppRoute,
 } as any)
+const AppChatIndexRoute = AppChatIndexRouteImport.update({
+  id: '/chat/',
+  path: '/chat/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppChatIdRoute = AppChatIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AppChatRoute,
+  id: '/chat/$id',
+  path: '/chat/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppResidentsIndexRoute = AppResidentsIndexRouteImport.update({
+  id: '/residents/',
+  path: '/residents/',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppResidentsIdRoute = AppResidentsIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AppResidentsRoute,
+  id: '/residents/$id',
+  path: '/residents/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTicketsIndexRoute = AppTicketsIndexRouteImport.update({
+  id: '/tickets/',
+  path: '/tickets/',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppTicketsIdRoute = AppTicketsIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AppTicketsRoute,
+  id: '/tickets/$id',
+  path: '/tickets/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUsersIndexRoute = AppUsersIndexRouteImport.update({
+  id: '/users/',
+  path: '/users/',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppUsersIdRoute = AppUsersIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AppUsersRoute,
+  id: '/users/$id',
+  path: '/users/$id',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppUsersCreateRoute = AppUsersCreateRouteImport.update({
-  id: '/create',
-  path: '/create',
-  getParentRoute: () => AppUsersRoute,
+  id: '/users/create',
+  path: '/users/create',
+  getParentRoute: () => AppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -207,7 +207,6 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/app/activity': typeof AppActivityRoute
   '/app/audit-logs': typeof AppAuditLogsRoute
-  '/app/chat': typeof AppChatRouteWithChildren
   '/app/documents': typeof AppDocumentsRoute
   '/app/flats': typeof AppFlatsRoute
   '/app/members': typeof AppMembersRoute
@@ -216,12 +215,9 @@ export interface FileRoutesByFullPath {
   '/app/permissions': typeof AppPermissionsRoute
   '/app/profile': typeof AppProfileRoute
   '/app/register-tenant': typeof AppRegisterTenantRoute
-  '/app/residents': typeof AppResidentsRouteWithChildren
   '/app/search': typeof AppSearchRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/staff': typeof AppStaffRoute
-  '/app/tickets': typeof AppTicketsRouteWithChildren
-  '/app/users': typeof AppUsersRouteWithChildren
   '/app/vehicles': typeof AppVehiclesRoute
   '/app/': typeof AppIndexRoute
   '/app/chat/$id': typeof AppChatIdRoute
@@ -229,6 +225,10 @@ export interface FileRoutesByFullPath {
   '/app/tickets/$id': typeof AppTicketsIdRoute
   '/app/users/$id': typeof AppUsersIdRoute
   '/app/users/create': typeof AppUsersCreateRoute
+  '/app/chat/': typeof AppChatIndexRoute
+  '/app/residents/': typeof AppResidentsIndexRoute
+  '/app/tickets/': typeof AppTicketsIndexRoute
+  '/app/users/': typeof AppUsersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -239,7 +239,6 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/app/activity': typeof AppActivityRoute
   '/app/audit-logs': typeof AppAuditLogsRoute
-  '/app/chat': typeof AppChatRouteWithChildren
   '/app/documents': typeof AppDocumentsRoute
   '/app/flats': typeof AppFlatsRoute
   '/app/members': typeof AppMembersRoute
@@ -248,12 +247,9 @@ export interface FileRoutesByTo {
   '/app/permissions': typeof AppPermissionsRoute
   '/app/profile': typeof AppProfileRoute
   '/app/register-tenant': typeof AppRegisterTenantRoute
-  '/app/residents': typeof AppResidentsRouteWithChildren
   '/app/search': typeof AppSearchRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/staff': typeof AppStaffRoute
-  '/app/tickets': typeof AppTicketsRouteWithChildren
-  '/app/users': typeof AppUsersRouteWithChildren
   '/app/vehicles': typeof AppVehiclesRoute
   '/app': typeof AppIndexRoute
   '/app/chat/$id': typeof AppChatIdRoute
@@ -261,6 +257,10 @@ export interface FileRoutesByTo {
   '/app/tickets/$id': typeof AppTicketsIdRoute
   '/app/users/$id': typeof AppUsersIdRoute
   '/app/users/create': typeof AppUsersCreateRoute
+  '/app/chat': typeof AppChatIndexRoute
+  '/app/residents': typeof AppResidentsIndexRoute
+  '/app/tickets': typeof AppTicketsIndexRoute
+  '/app/users': typeof AppUsersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -273,7 +273,6 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/app/activity': typeof AppActivityRoute
   '/app/audit-logs': typeof AppAuditLogsRoute
-  '/app/chat': typeof AppChatRouteWithChildren
   '/app/documents': typeof AppDocumentsRoute
   '/app/flats': typeof AppFlatsRoute
   '/app/members': typeof AppMembersRoute
@@ -282,12 +281,9 @@ export interface FileRoutesById {
   '/app/permissions': typeof AppPermissionsRoute
   '/app/profile': typeof AppProfileRoute
   '/app/register-tenant': typeof AppRegisterTenantRoute
-  '/app/residents': typeof AppResidentsRouteWithChildren
   '/app/search': typeof AppSearchRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/staff': typeof AppStaffRoute
-  '/app/tickets': typeof AppTicketsRouteWithChildren
-  '/app/users': typeof AppUsersRouteWithChildren
   '/app/vehicles': typeof AppVehiclesRoute
   '/app/': typeof AppIndexRoute
   '/app/chat/$id': typeof AppChatIdRoute
@@ -295,6 +291,10 @@ export interface FileRoutesById {
   '/app/tickets/$id': typeof AppTicketsIdRoute
   '/app/users/$id': typeof AppUsersIdRoute
   '/app/users/create': typeof AppUsersCreateRoute
+  '/app/chat/': typeof AppChatIndexRoute
+  '/app/residents/': typeof AppResidentsIndexRoute
+  '/app/tickets/': typeof AppTicketsIndexRoute
+  '/app/users/': typeof AppUsersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -308,7 +308,6 @@ export interface FileRouteTypes {
     | '/terms'
     | '/app/activity'
     | '/app/audit-logs'
-    | '/app/chat'
     | '/app/documents'
     | '/app/flats'
     | '/app/members'
@@ -317,12 +316,9 @@ export interface FileRouteTypes {
     | '/app/permissions'
     | '/app/profile'
     | '/app/register-tenant'
-    | '/app/residents'
     | '/app/search'
     | '/app/settings'
     | '/app/staff'
-    | '/app/tickets'
-    | '/app/users'
     | '/app/vehicles'
     | '/app/'
     | '/app/chat/$id'
@@ -330,6 +326,10 @@ export interface FileRouteTypes {
     | '/app/tickets/$id'
     | '/app/users/$id'
     | '/app/users/create'
+    | '/app/chat/'
+    | '/app/residents/'
+    | '/app/tickets/'
+    | '/app/users/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -340,7 +340,6 @@ export interface FileRouteTypes {
     | '/terms'
     | '/app/activity'
     | '/app/audit-logs'
-    | '/app/chat'
     | '/app/documents'
     | '/app/flats'
     | '/app/members'
@@ -349,12 +348,9 @@ export interface FileRouteTypes {
     | '/app/permissions'
     | '/app/profile'
     | '/app/register-tenant'
-    | '/app/residents'
     | '/app/search'
     | '/app/settings'
     | '/app/staff'
-    | '/app/tickets'
-    | '/app/users'
     | '/app/vehicles'
     | '/app'
     | '/app/chat/$id'
@@ -362,6 +358,10 @@ export interface FileRouteTypes {
     | '/app/tickets/$id'
     | '/app/users/$id'
     | '/app/users/create'
+    | '/app/chat'
+    | '/app/residents'
+    | '/app/tickets'
+    | '/app/users'
   id:
     | '__root__'
     | '/'
@@ -373,7 +373,6 @@ export interface FileRouteTypes {
     | '/terms'
     | '/app/activity'
     | '/app/audit-logs'
-    | '/app/chat'
     | '/app/documents'
     | '/app/flats'
     | '/app/members'
@@ -382,12 +381,9 @@ export interface FileRouteTypes {
     | '/app/permissions'
     | '/app/profile'
     | '/app/register-tenant'
-    | '/app/residents'
     | '/app/search'
     | '/app/settings'
     | '/app/staff'
-    | '/app/tickets'
-    | '/app/users'
     | '/app/vehicles'
     | '/app/'
     | '/app/chat/$id'
@@ -395,6 +391,10 @@ export interface FileRouteTypes {
     | '/app/tickets/$id'
     | '/app/users/$id'
     | '/app/users/create'
+    | '/app/chat/'
+    | '/app/residents/'
+    | '/app/tickets/'
+    | '/app/users/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -479,13 +479,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAuditLogsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/chat': {
-      id: '/app/chat'
-      path: '/chat'
-      fullPath: '/app/chat'
-      preLoaderRoute: typeof AppChatRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/app/documents': {
       id: '/app/documents'
       path: '/documents'
@@ -542,13 +535,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRegisterTenantRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/residents': {
-      id: '/app/residents'
-      path: '/residents'
-      fullPath: '/app/residents'
-      preLoaderRoute: typeof AppResidentsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/app/search': {
       id: '/app/search'
       path: '/search'
@@ -570,20 +556,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/tickets': {
-      id: '/app/tickets'
-      path: '/tickets'
-      fullPath: '/app/tickets'
-      preLoaderRoute: typeof AppTicketsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/users': {
-      id: '/app/users'
-      path: '/users'
-      fullPath: '/app/users'
-      preLoaderRoute: typeof AppUsersRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/app/vehicles': {
       id: '/app/vehicles'
       path: '/vehicles'
@@ -591,97 +563,75 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppVehiclesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/chat/': {
+      id: '/app/chat/'
+      path: '/chat'
+      fullPath: '/app/chat/'
+      preLoaderRoute: typeof AppChatIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/chat/$id': {
       id: '/app/chat/$id'
-      path: '/$id'
+      path: '/chat/$id'
       fullPath: '/app/chat/$id'
       preLoaderRoute: typeof AppChatIdRouteImport
-      parentRoute: typeof AppChatRoute
+      parentRoute: typeof AppRoute
+    }
+    '/app/residents/': {
+      id: '/app/residents/'
+      path: '/residents'
+      fullPath: '/app/residents/'
+      preLoaderRoute: typeof AppResidentsIndexRouteImport
+      parentRoute: typeof AppRoute
     }
     '/app/residents/$id': {
       id: '/app/residents/$id'
-      path: '/$id'
+      path: '/residents/$id'
       fullPath: '/app/residents/$id'
       preLoaderRoute: typeof AppResidentsIdRouteImport
-      parentRoute: typeof AppResidentsRoute
+      parentRoute: typeof AppRoute
+    }
+    '/app/tickets/': {
+      id: '/app/tickets/'
+      path: '/tickets'
+      fullPath: '/app/tickets/'
+      preLoaderRoute: typeof AppTicketsIndexRouteImport
+      parentRoute: typeof AppRoute
     }
     '/app/tickets/$id': {
       id: '/app/tickets/$id'
-      path: '/$id'
+      path: '/tickets/$id'
       fullPath: '/app/tickets/$id'
       preLoaderRoute: typeof AppTicketsIdRouteImport
-      parentRoute: typeof AppTicketsRoute
+      parentRoute: typeof AppRoute
+    }
+    '/app/users/': {
+      id: '/app/users/'
+      path: '/users'
+      fullPath: '/app/users/'
+      preLoaderRoute: typeof AppUsersIndexRouteImport
+      parentRoute: typeof AppRoute
     }
     '/app/users/$id': {
       id: '/app/users/$id'
-      path: '/$id'
+      path: '/users/$id'
       fullPath: '/app/users/$id'
       preLoaderRoute: typeof AppUsersIdRouteImport
-      parentRoute: typeof AppUsersRoute
+      parentRoute: typeof AppRoute
     }
     '/app/users/create': {
       id: '/app/users/create'
-      path: '/create'
+      path: '/users/create'
       fullPath: '/app/users/create'
       preLoaderRoute: typeof AppUsersCreateRouteImport
-      parentRoute: typeof AppUsersRoute
+      parentRoute: typeof AppRoute
     }
   }
 }
 
-interface AppChatRouteChildren {
-  AppChatIdRoute: typeof AppChatIdRoute
-}
-
-const AppChatRouteChildren: AppChatRouteChildren = {
-  AppChatIdRoute: AppChatIdRoute,
-}
-
-const AppChatRouteWithChildren =
-  AppChatRoute._addFileChildren(AppChatRouteChildren)
-
-interface AppResidentsRouteChildren {
-  AppResidentsIdRoute: typeof AppResidentsIdRoute
-}
-
-const AppResidentsRouteChildren: AppResidentsRouteChildren = {
-  AppResidentsIdRoute: AppResidentsIdRoute,
-}
-
-const AppResidentsRouteWithChildren = AppResidentsRoute._addFileChildren(
-  AppResidentsRouteChildren,
-)
-
-interface AppTicketsRouteChildren {
-  AppTicketsIdRoute: typeof AppTicketsIdRoute
-}
-
-const AppTicketsRouteChildren: AppTicketsRouteChildren = {
-  AppTicketsIdRoute: AppTicketsIdRoute,
-}
-
-const AppTicketsRouteWithChildren = AppTicketsRoute._addFileChildren(
-  AppTicketsRouteChildren,
-)
-
-interface AppUsersRouteChildren {
-  AppUsersIdRoute: typeof AppUsersIdRoute
-  AppUsersCreateRoute: typeof AppUsersCreateRoute
-}
-
-const AppUsersRouteChildren: AppUsersRouteChildren = {
-  AppUsersIdRoute: AppUsersIdRoute,
-  AppUsersCreateRoute: AppUsersCreateRoute,
-}
-
-const AppUsersRouteWithChildren = AppUsersRoute._addFileChildren(
-  AppUsersRouteChildren,
-)
-
 interface AppRouteChildren {
   AppActivityRoute: typeof AppActivityRoute
   AppAuditLogsRoute: typeof AppAuditLogsRoute
-  AppChatRoute: typeof AppChatRouteWithChildren
   AppDocumentsRoute: typeof AppDocumentsRoute
   AppFlatsRoute: typeof AppFlatsRoute
   AppMembersRoute: typeof AppMembersRoute
@@ -690,20 +640,25 @@ interface AppRouteChildren {
   AppPermissionsRoute: typeof AppPermissionsRoute
   AppProfileRoute: typeof AppProfileRoute
   AppRegisterTenantRoute: typeof AppRegisterTenantRoute
-  AppResidentsRoute: typeof AppResidentsRouteWithChildren
   AppSearchRoute: typeof AppSearchRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppStaffRoute: typeof AppStaffRoute
-  AppTicketsRoute: typeof AppTicketsRouteWithChildren
-  AppUsersRoute: typeof AppUsersRouteWithChildren
   AppVehiclesRoute: typeof AppVehiclesRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppChatIdRoute: typeof AppChatIdRoute
+  AppResidentsIdRoute: typeof AppResidentsIdRoute
+  AppTicketsIdRoute: typeof AppTicketsIdRoute
+  AppUsersIdRoute: typeof AppUsersIdRoute
+  AppUsersCreateRoute: typeof AppUsersCreateRoute
+  AppChatIndexRoute: typeof AppChatIndexRoute
+  AppResidentsIndexRoute: typeof AppResidentsIndexRoute
+  AppTicketsIndexRoute: typeof AppTicketsIndexRoute
+  AppUsersIndexRoute: typeof AppUsersIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppActivityRoute: AppActivityRoute,
   AppAuditLogsRoute: AppAuditLogsRoute,
-  AppChatRoute: AppChatRouteWithChildren,
   AppDocumentsRoute: AppDocumentsRoute,
   AppFlatsRoute: AppFlatsRoute,
   AppMembersRoute: AppMembersRoute,
@@ -712,14 +667,20 @@ const AppRouteChildren: AppRouteChildren = {
   AppPermissionsRoute: AppPermissionsRoute,
   AppProfileRoute: AppProfileRoute,
   AppRegisterTenantRoute: AppRegisterTenantRoute,
-  AppResidentsRoute: AppResidentsRouteWithChildren,
   AppSearchRoute: AppSearchRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppStaffRoute: AppStaffRoute,
-  AppTicketsRoute: AppTicketsRouteWithChildren,
-  AppUsersRoute: AppUsersRouteWithChildren,
   AppVehiclesRoute: AppVehiclesRoute,
   AppIndexRoute: AppIndexRoute,
+  AppChatIdRoute: AppChatIdRoute,
+  AppResidentsIdRoute: AppResidentsIdRoute,
+  AppTicketsIdRoute: AppTicketsIdRoute,
+  AppUsersIdRoute: AppUsersIdRoute,
+  AppUsersCreateRoute: AppUsersCreateRoute,
+  AppChatIndexRoute: AppChatIndexRoute,
+  AppResidentsIndexRoute: AppResidentsIndexRoute,
+  AppTicketsIndexRoute: AppTicketsIndexRoute,
+  AppUsersIndexRoute: AppUsersIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

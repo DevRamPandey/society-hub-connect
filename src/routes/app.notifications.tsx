@@ -1,26 +1,50 @@
+import { useState, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Bell, CheckCheck } from "lucide-react";
+import { Bell, CheckCheck, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader, EmptyState, StatusBadge, timeAgo } from "@/components/common";
-import { useAuth, useCollection } from "@/lib/store";
-import { KEYS, list, setData, updateItem, type AppNotification } from "@/lib/db";
+import { useAuth } from "@/lib/store";
+import { api } from "@/lib/api";
 
 export const Route = createFileRoute("/app/notifications")({ component: NotificationsPage });
 
 function NotificationsPage() {
   const { user } = useAuth();
-  const all = useCollection<AppNotification>(KEYS.notifications);
-  const mine = all.filter((n) => user && n.forRoles.includes(user.role));
+  const [mine, setMine] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadNotifications = () => {
+    api.get("/notifications").then(res => {
+      setMine(res.data.data);
+    }).catch(() => toast.error("Failed to load notifications"))
+    .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadNotifications();
+  }, []);
+
   const unread = mine.filter((n) => !n.read).length;
 
-  const markAll = () =>
-    setData(
-      KEYS.notifications,
-      list<AppNotification>(KEYS.notifications).map((n) =>
-        user && n.forRoles.includes(user.role) ? { ...n, read: true } : n,
-      ),
-    );
+  const markAll = async () => {
+    try {
+      await api.patch("/notifications/read-all");
+      setMine(mine.map(n => ({ ...n, read: true })));
+    } catch {
+      toast.error("Failed to mark all as read");
+    }
+  };
+
+  const markRead = async (id: string) => {
+    try {
+      await api.patch(`/notifications/${id}/read`);
+      setMine(mine.map(n => n.id === id || n._id === id ? { ...n, read: true } : n));
+    } catch {
+      // Handle silently
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -42,7 +66,7 @@ function NotificationsPage() {
           {mine.map((n) => (
             <Card
               key={n.id}
-              onClick={() => updateItem<AppNotification>(KEYS.notifications, n.id, { read: true })}
+              onClick={() => markRead(n.id || n._id)}
               className={`cursor-pointer flex-row items-start gap-3 p-4 ${n.read ? "" : "border-primary/30 bg-primary/5"}`}
             >
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">

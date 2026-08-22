@@ -23,14 +23,40 @@ export const Route = createFileRoute("/register")({
 
 const STEPS = ["Personal Info", "Family Members", "Vehicles"];
 
-const FilePreview = ({ file }: { file: File | null }) => {
-  if (!file) return null;
-  if (file.type.startsWith("image/")) {
-    return <img src={URL.createObjectURL(file)} alt="Preview" className="mt-2 h-20 w-20 object-cover rounded-xl border shadow-sm" />;
-  }
+const UploadDropzone = ({ file, accept, onChange, label, className = "" }: { file: File | null, accept: string, onChange: (e: any) => void, label: string, className?: string }) => {
   return (
-    <div className="mt-2 flex items-center gap-2 text-sm text-green-600 bg-green-500/10 p-2 rounded-xl border border-green-500/20">
-      <FileText className="size-4" /> <span className="truncate">{file.name}</span>
+    <div className={`space-y-2 ${className}`}>
+      <Label>{label}</Label>
+      <label className={`flex flex-col items-center justify-center w-full transition bg-background border-2 border-dashed rounded-xl cursor-pointer overflow-hidden relative group
+        ${file ? 'border-primary/50 bg-primary/5 min-h-[100px]' : 'border-muted-foreground/30 hover:border-primary/50 hover:bg-accent/30 min-h-[100px]'}`}>
+        {file ? (
+          <div className="flex items-center gap-3 p-4 text-left w-full relative z-10 bg-background/80 backdrop-blur-sm">
+            {file.type.startsWith("image/") ? (
+              <img src={URL.createObjectURL(file)} alt="Preview" className="h-12 w-12 object-cover rounded-lg border shadow-sm shrink-0" />
+            ) : (
+              <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                <FileText className="size-6" />
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <span className="text-sm font-medium text-foreground block truncate">{file.name}</span>
+              <span className="text-xs text-muted-foreground">{(file.size / 1024 / 1024).toFixed(2)} MB</span>
+            </div>
+            <div className="text-xs text-primary font-medium px-2 py-1 bg-primary/10 rounded-md group-hover:bg-primary group-hover:text-primary-foreground transition-colors">Change</div>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-2 text-muted-foreground py-6">
+            <div className="p-3 bg-muted rounded-full group-hover:scale-110 transition-transform">
+              <UploadCloud className="size-5" />
+            </div>
+            <div className="text-center">
+              <span className="text-sm font-medium text-foreground block">Click to upload</span>
+              <span className="text-xs">Image or PDF</span>
+            </div>
+          </div>
+        )}
+        <input type="file" accept={accept} onChange={onChange} className="hidden" />
+      </label>
     </div>
   );
 };
@@ -94,9 +120,23 @@ function RegisterPage() {
         if (primaryDetails.aadhaar && !aadhaarRegex.test(primaryDetails.aadhaar)) return toast.error("Aadhaar must be exactly 12 digits.");
         if (!flatRegex.test(primaryDetails.flatNumber)) return toast.error("Flat number must be in format like B3-1006 or A1-609.");
       } else if (step === 1) {
+        const allPhones = new Set<string>();
+        const allAadhaars = new Set<string>();
+        if (primaryDetails.phone) allPhones.add(primaryDetails.phone);
+        if (primaryDetails.aadhaar) allAadhaars.add(primaryDetails.aadhaar);
+
         for (const m of members) {
           if (m.phone && !phoneRegex.test(m.phone)) return toast.error(`Invalid phone format for member: ${m.name || 'Unnamed'}`);
           if (m.aadhaar && !aadhaarRegex.test(m.aadhaar)) return toast.error(`Aadhaar must be exactly 12 digits for member: ${m.name || 'Unnamed'}`);
+          
+          if (m.phone) {
+            if (allPhones.has(m.phone)) return toast.error(`Phone number ${m.phone} is already used by another member or the primary resident.`);
+            allPhones.add(m.phone);
+          }
+          if (m.aadhaar) {
+            if (allAadhaars.has(m.aadhaar)) return toast.error(`Aadhaar number ${m.aadhaar} is already used by another member or the primary resident.`);
+            allAadhaars.add(m.aadhaar);
+          }
         }
       }
       setStep(step + 1);
@@ -233,7 +273,7 @@ function RegisterPage() {
           })}
         </div>
 
-        <Card className="p-5">
+        <Card className="p-4 md:p-8 md:rounded-3xl border-border/50 shadow-sm md:shadow-xl bg-card/80 backdrop-blur-xl overflow-hidden">
           <form onSubmit={submit} className="space-y-6" noValidate>
             
             {step === 0 && (
@@ -292,23 +332,27 @@ function RegisterPage() {
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Profile Photo</Label>
-                    <Input type="file" accept="image/*" onChange={(e) => setPrimaryDetails({...primaryDetails, photoFile: e.target.files?.[0] || null})} />
-                    <FilePreview file={primaryDetails.photoFile} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Aadhaar Card Image (or Ownership proof)</Label>
-                    <Input type="file" accept="image/*,.pdf" onChange={(e) => setPrimaryDetails({...primaryDetails, aadhaarFile: e.target.files?.[0] || null})} />
-                    <FilePreview file={primaryDetails.aadhaarFile} />
-                  </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+                  <UploadDropzone 
+                    label="Profile Photo"
+                    accept="image/*"
+                    file={primaryDetails.photoFile}
+                    onChange={(e) => setPrimaryDetails({...primaryDetails, photoFile: e.target.files?.[0] || null})}
+                  />
+                  <UploadDropzone 
+                    label="Aadhaar Card Image (or Ownership proof)"
+                    accept="image/*,.pdf"
+                    file={primaryDetails.aadhaarFile}
+                    onChange={(e) => setPrimaryDetails({...primaryDetails, aadhaarFile: e.target.files?.[0] || null})}
+                  />
                   {primaryDetails.role === "tenant" && (
-                    <div className="space-y-2 md:col-span-2">
-                      <Label>Rent Agreement Document</Label>
-                      <Input type="file" accept="image/*,.pdf" onChange={(e) => setPrimaryDetails({...primaryDetails, rentAgreementFile: e.target.files?.[0] || null})} />
-                      <FilePreview file={primaryDetails.rentAgreementFile} />
-                    </div>
+                    <UploadDropzone 
+                      label="Rent Agreement Document"
+                      accept="image/*,.pdf"
+                      className="md:col-span-2"
+                      file={primaryDetails.rentAgreementFile}
+                      onChange={(e) => setPrimaryDetails({...primaryDetails, rentAgreementFile: e.target.files?.[0] || null})}
+                    />
                   )}
                 </div>
               </div>
@@ -349,16 +393,18 @@ function RegisterPage() {
                             <Label>Aadhaar Number</Label>
                             <Input value={m.aadhaar} onChange={(e) => updateMember(i, "aadhaar", e.target.value)} placeholder="12 digit Aadhaar" />
                           </div>
-                          <div className="space-y-1.5">
-                            <Label>Photo</Label>
-                            <Input type="file" accept="image/*" onChange={(e) => updateMember(i, "photoFile", e.target.files?.[0])} />
-                            <FilePreview file={m.photoFile} />
-                          </div>
-                          <div className="space-y-1.5">
-                            <Label>Aadhaar Image</Label>
-                            <Input type="file" accept="image/*,.pdf" onChange={(e) => updateMember(i, "aadhaarFile", e.target.files?.[0])} />
-                            <FilePreview file={m.aadhaarFile} />
-                          </div>
+                          <UploadDropzone 
+                            label="Photo"
+                            accept="image/*"
+                            file={m.photoFile}
+                            onChange={(e) => updateMember(i, "photoFile", e.target.files?.[0])}
+                          />
+                          <UploadDropzone 
+                            label="Aadhaar Image"
+                            accept="image/*,.pdf"
+                            file={m.aadhaarFile}
+                            onChange={(e) => updateMember(i, "aadhaarFile", e.target.files?.[0])}
+                          />
                         </div>
                       </Card>
                     ))}
@@ -416,16 +462,19 @@ function RegisterPage() {
                             <Label>Color</Label>
                             <Input value={v.color} onChange={(e) => updateVehicle(i, "color", e.target.value)} />
                           </div>
-                          <div className="space-y-1.5">
-                            <Label>Vehicle Photo</Label>
-                            <Input type="file" accept="image/*" onChange={(e) => updateVehicle(i, "imageFile", e.target.files?.[0])} />
-                            <FilePreview file={v.imageFile} />
-                          </div>
-                          <div className="space-y-1.5 md:col-span-2">
-                            <Label>RC Copy</Label>
-                            <Input type="file" accept="image/*,.pdf" onChange={(e) => updateVehicle(i, "rcFile", e.target.files?.[0])} />
-                            <FilePreview file={v.rcFile} />
-                          </div>
+                          <UploadDropzone 
+                            label="Vehicle Photo"
+                            accept="image/*"
+                            file={v.imageFile}
+                            onChange={(e) => updateVehicle(i, "imageFile", e.target.files?.[0])}
+                          />
+                          <UploadDropzone 
+                            label="RC Copy"
+                            accept="image/*,.pdf"
+                            className="md:col-span-2"
+                            file={v.rcFile}
+                            onChange={(e) => updateVehicle(i, "rcFile", e.target.files?.[0])}
+                          />
                         </div>
                       </Card>
                     ))}

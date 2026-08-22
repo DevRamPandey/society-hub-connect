@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader, AccessDenied } from "@/components/common";
 import { useAuth, can } from "@/lib/store";
-import { KEYS, list } from "@/lib/db";
+import { api } from "@/lib/api";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/app/settings")({ component: SettingsPage });
@@ -41,12 +41,13 @@ function SettingsPage() {
   });
 
   useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(KEYS.systemSettings);
-      if (stored) {
-        setFormData(prev => ({ ...prev, ...JSON.parse(stored) }));
+    api.get("/settings").then(res => {
+      if (res.data?.data) {
+        setFormData(prev => ({ ...prev, ...res.data.data }));
       }
-    } catch (e) {}
+    }).catch(() => {
+      toast.error("Failed to load settings");
+    });
   }, []);
 
   if (!can(user?.role, "systemSettings") && user?.role !== "super_admin") {
@@ -55,13 +56,16 @@ function SettingsPage() {
 
   const updateForm = (k: keyof typeof formData, v: any) => setFormData(p => ({ ...p, [k]: v }));
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setLoading(true);
-    setTimeout(() => {
-      window.localStorage.setItem(KEYS.systemSettings, JSON.stringify(formData));
+    try {
+      await api.patch("/settings", formData);
       toast.success("Settings saved successfully.");
+    } catch (err) {
+      toast.error("Failed to save settings.");
+    } finally {
       setLoading(false);
-    }, 400);
+    }
   };
 
   return (

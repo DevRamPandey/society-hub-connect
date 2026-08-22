@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { Loader2 } from "lucide-react";
 import type { Owner, Tenant } from "@/lib/db";
 
-export const Route = createFileRoute("/app/residents")({ component: ResidentsPage });
+export const Route = createFileRoute("/app/residents/")({ component: ResidentsPage });
 
 const TABS = ["All", "Owners", "Tenants", "Left"] as const;
 

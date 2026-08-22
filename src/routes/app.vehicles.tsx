@@ -14,6 +14,18 @@ import { api } from "@/lib/api";
 import { Loader2 } from "lucide-react";
 import type { Owner, Tenant, Vehicle } from "@/lib/db";
 
+const FilePreview = ({ file }: { file: File | null }) => {
+  if (!file) return null;
+  if (file.type.startsWith("image/")) {
+    return <img src={URL.createObjectURL(file)} alt="Preview" className="mt-2 h-20 w-20 object-cover rounded-xl border shadow-sm" />;
+  }
+  return (
+    <div className="mt-2 flex items-center gap-2 text-sm text-green-600 bg-green-500/10 p-2 rounded-xl border border-green-500/20">
+      <span className="truncate">{file.name}</span>
+    </div>
+  );
+};
+
 export const Route = createFileRoute("/app/vehicles")({ component: VehiclesPage });
 const TABS = ["All", "Car", "Bike", "Scooter", "Other"] as const;
 const TYPES = ["Car", "Bike", "Scooter", "Other"] as const;
@@ -48,8 +60,9 @@ function VehiclesPage() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("All");
   const [open, setOpen] = useState(false);
   const [confirmId, setConfirmId] = useState<string | null>(null);
-  const [form, setForm] = useState({ number: "", type: "Car", brand: "", model: "", color: "" });
+  const [form, setForm] = useState({ number: "", type: "Car", brand: "", model: "", color: "", ownerName: "", rcFile: null as File | null, imageFile: null as File | null });
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const isResident = user?.role === "owner" || user?.role === "tenant";
   const record = user?.role === "owner" ? owners.find((o) => o.userId === user.id) : tenants.find((t) => t.userId === user?.id);
@@ -63,20 +76,36 @@ function VehiclesPage() {
     if (!/^[A-Z]{2}[0-9]{1,2}[A-Z]{1,3}[0-9]{4}$/.test(vNumber)) return setError("Vehicle number must look like RJ14AB1234.");
     if (!record) return setError("No resident record linked to your account.");
     if (!form.brand.trim()) return setError("Brand is required.");
-    
+
+    setBusy(true);
     try {
+      let rc = "", img = "";
+      if (form.rcFile) {
+        const formData = new FormData(); formData.append("file", form.rcFile);
+        const uploadRes = await api.post("/upload", formData);
+        rc = uploadRes.data.data.url;
+      }
+      if (form.imageFile) {
+        const formData = new FormData(); formData.append("file", form.imageFile);
+        const uploadRes = await api.post("/upload", formData);
+        img = uploadRes.data.data.url;
+      }
+
       const res = await api.post("/vehicles", {
         number: vNumber, type: form.type, brand: form.brand, model: form.model, color: form.color,
-        flatNumber: record.flatNumber, ownerName: record.name, residentType: user?.role === "owner" ? "Owner" : "Tenant",
-        parentId: record._id || record.id
+        flatNumber: record.flatNumber, ownerName: form.ownerName || record.name, residentType: user?.role === "owner" ? "Owner" : "Tenant",
+        parentId: record?.id || record.id,
+        rc, image: img
       });
       if (res.data.success) {
         setVehicles([res.data.data, ...vehicles]);
-        setForm({ number: "", type: "Car", brand: "", model: "", color: "" });
+        setForm({ number: "", type: "Car", brand: "", model: "", color: "", ownerName: "", rcFile: null, imageFile: null });
         setError(""); setOpen(false); toast.success("Vehicle added");
       }
     } catch (err: any) {
       setError(err.response?.data?.message || "Failed to add vehicle");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -85,7 +114,7 @@ function VehiclesPage() {
     try {
       await api.patch(`/vehicles/${confirmId}/status`, { status: "Removed" });
       setVehicles(vehicles.map(v => v.id === confirmId ? { ...v, status: "Removed" } : v));
-      setConfirmId(null); 
+      setConfirmId(null);
       toast.success("Vehicle removed");
     } catch (error) {
       toast.error("Failed to remove vehicle");
@@ -100,25 +129,55 @@ function VehiclesPage() {
         action={can(user?.role, "manageVehicles") && isResident ? (
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild><Button size="sm" className="rounded-full"><Plus className="size-4" /> Add</Button></DialogTrigger>
-            <DialogContent className="rounded-2xl">
+            <DialogContent className="rounded-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader><DialogTitle>Add vehicle</DialogTitle></DialogHeader>
               <div className="space-y-3">
-                <div className="space-y-1.5"><Label>Vehicle number</Label><Input value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} placeholder="RJ14AB1234" /></div>
-                <div className="space-y-1.5">
-                  <Label>Type</Label>
-                  <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
-                  </Select>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                  <div className="space-y-1.5">
+                    <Label>Vehicle Number</Label>
+                    <Input value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} placeholder="MH 12 AB 1234" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Owner Name</Label>
+                    <Input value={form.ownerName} onChange={(e) => setForm({ ...form, ownerName: e.target.value })} placeholder={record?.name} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Type</Label>
+                    <Select value={form.type} onValueChange={(val) => setForm({ ...form, type: val })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Car">Car (4 Wheeler)</SelectItem>
+                        <SelectItem value="Bike">Bike (2 Wheeler)</SelectItem>
+                        <SelectItem value="Scooter">Scooter (2 Wheeler)</SelectItem>
+                        <SelectItem value="Other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Brand & Model</Label>
+                    <div className="flex gap-2">
+                      <Input value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} placeholder="Brand" />
+                      <Input value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} placeholder="Model" />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Color</Label>
+                    <Input value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Vehicle Photo</Label>
+                    <Input type="file" accept="image/*" onChange={(e) => setForm({ ...form, imageFile: e.target.files?.[0] || null })} />
+                    <FilePreview file={form.imageFile} />
+                  </div>
+                  <div className="space-y-1.5 md:col-span-2">
+                    <Label>RC Copy</Label>
+                    <Input type="file" accept="image/*,.pdf" onChange={(e) => setForm({ ...form, rcFile: e.target.files?.[0] || null })} />
+                    <FilePreview file={form.rcFile} />
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5"><Label>Brand</Label><Input value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} /></div>
-                  <div className="space-y-1.5"><Label>Model</Label><Input value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} /></div>
-                </div>
-                <div className="space-y-1.5"><Label>Colour</Label><Input value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} /></div>
                 {error ? <p className="text-sm text-destructive">{error}</p> : null}
               </div>
-              <DialogFooter><Button className="w-full" onClick={save}>Save vehicle</Button></DialogFooter>
+              <DialogFooter><Button className="w-full" onClick={save} disabled={busy}>{busy ? <Loader2 className="size-4 animate-spin mr-2" /> : null}Save vehicle</Button></DialogFooter>
             </DialogContent>
           </Dialog>
         ) : undefined}
@@ -140,7 +199,7 @@ function VehiclesPage() {
                 <p className="truncate text-[11px] text-muted-foreground">{v.ownerName} · {v.flatNumber}</p>
               </div>
               <StatusBadge status={v.status} />
-              {isResident && (v.parentId === record?.id || v.parentId === (record as any)?._id) ? (
+              {user?.role === "super_admin" || user?.role === "admin" ? (
                 <button onClick={() => setConfirmId(v.id || (v as any)._id)} aria-label="Delete vehicle" className="text-destructive"><Trash2 className="size-4" /></button>
               ) : null}
             </Card>

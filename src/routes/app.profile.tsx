@@ -8,22 +8,46 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { PageHeader, Initials } from "@/components/common";
 import { useAuth } from "@/lib/store";
+import { api } from "@/lib/api";
 
 export const Route = createFileRoute("/app/profile")({ component: ProfileView });
 
 function ProfileView() {
-  const { user, logout } = useAuth();
+  const { user, logout, login } = useAuth(); // Assuming login or setUser might be available, actually we can just reload or rely on token. Let's just update context if possible, but simplest is to inform user.
 
   if (!user) return null;
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    toast.success("Profile updated successfully");
+    const fd = new FormData(e.currentTarget);
+    const name = fd.get("name");
+    const phone = fd.get("phone");
+    try {
+      await api.patch("/auth/me", { name, phone });
+      toast.success("Profile updated successfully. Reload to see changes.");
+    } catch (err) {
+      toast.error("Failed to update profile");
+    }
   };
 
-  const handlePasswordReset = (e: React.FormEvent) => {
+  const handlePasswordReset = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    toast.success("Password updated successfully");
+    const fd = new FormData(e.currentTarget);
+    const current = fd.get("current");
+    const newPass = fd.get("new");
+    const confirm = fd.get("confirm");
+    
+    if (newPass !== confirm) {
+      return toast.error("Passwords do not match");
+    }
+
+    try {
+      await api.patch("/auth/password", { currentPassword: current, newPassword: newPass });
+      toast.success("Password updated successfully");
+      e.currentTarget.reset();
+    } catch (err) {
+      toast.error("Failed to update password");
+    }
   };
 
   return (
@@ -74,16 +98,16 @@ function ProfileView() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="name">Full Name</Label>
-                    <Input id="name" defaultValue={user.name} />
+                    <Input id="name" name="name" defaultValue={user.name} />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="phone">Phone Number</Label>
-                    <Input id="phone" defaultValue={user.phone} />
+                    <Input id="phone" name="phone" defaultValue={user.phone} />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="email">Email Address</Label>
-                  <Input id="email" defaultValue={user.email} disabled />
+                  <Input id="email" name="email" defaultValue={user.email} disabled />
                   <p className="text-xs text-muted-foreground">Contact admin to change your registered email address.</p>
                 </div>
               </CardContent>
@@ -102,16 +126,16 @@ function ProfileView() {
               <CardContent className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="current">Current Password</Label>
-                  <Input id="current" type="password" />
+                  <Input id="current" name="current" type="password" />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="new">New Password</Label>
-                    <Input id="new" type="password" />
+                    <Input id="new" name="new" type="password" />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="confirm">Confirm Password</Label>
-                    <Input id="confirm" type="password" />
+                    <Input id="confirm" name="confirm" type="password" />
                   </div>
                 </div>
               </CardContent>

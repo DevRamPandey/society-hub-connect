@@ -1,11 +1,12 @@
+import { useState, useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { MessagesSquare, Users, Building2, ShieldCheck, User } from "lucide-react";
 import { PageHeader, EmptyState } from "@/components/common";
-import { useAuth, useCollection } from "@/lib/store";
-import { KEYS, type ChatRoom, type Message, type Role } from "@/lib/db";
+import { useAuth } from "@/lib/store";
 import { Card } from "@/components/ui/card";
+import { api } from "@/lib/api";
 
-export const Route = createFileRoute("/app/chat")({ component: ChatIndex });
+export const Route = createFileRoute("/app/chat/")({ component: ChatIndex });
 
 function getRoomIcon(roomId: string) {
   if (roomId === "room_owners") return <Building2 className="size-5" />;
@@ -17,12 +18,32 @@ function getRoomIcon(roomId: string) {
 
 function ChatIndex() {
   const { user } = useAuth();
-  const rooms = useCollection<ChatRoom>(KEYS.chats);
-  const messages = useCollection<Message>(KEYS.messages);
+  const [rooms, setRooms] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchRooms = async () => {
+      try {
+        const res = await api.get("/chat/rooms");
+        if (res.data.success) {
+          setRooms(res.data.data);
+        }
+      } catch (err) {
+        console.error("Failed to fetch chat rooms", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchRooms();
+  }, []);
 
   if (!user) return null;
 
-  const accessibleRooms = rooms.filter((r) => r.roles.includes(user.role as Role));
+  if (loading) {
+    return <div className="p-8 text-center text-muted-foreground animate-pulse">Loading community chats...</div>;
+  }
+
+  const accessibleRooms = rooms.filter((r) => r.roles.includes(user.role));
 
   if (accessibleRooms.length === 0) {
     return <EmptyState title="No chats available" description="You don't have access to any community chats." />;
@@ -34,24 +55,15 @@ function ChatIndex() {
       
       <div className="space-y-2 flex-1 overflow-y-auto">
         {accessibleRooms.map((room) => {
-          const roomMsgs = messages.filter((m) => m.roomId === room.id);
-          const lastMsg = roomMsgs.length > 0 ? roomMsgs[roomMsgs.length - 1] : null;
-
           return (
-            <Link key={room.id} to="/app/chat/$id" params={{ id: room.id }}>
+            <Link key={room.roomId} to="/app/chat/$id" params={{ id: room.roomId }} className="block">
               <Card className="flex items-center gap-4 p-4 hover:bg-accent transition-colors">
                 <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary shrink-0">
-                  {getRoomIcon(room.id)}
+                  {getRoomIcon(room.roomId)}
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate font-semibold">{room.name}</h3>
-                  {lastMsg ? (
-                    <p className="truncate text-sm text-muted-foreground">
-                      <span className="font-medium text-foreground">{lastMsg.authorName}:</span> {lastMsg.text}
-                    </p>
-                  ) : (
-                    <p className="truncate text-sm text-muted-foreground">{room.description}</p>
-                  )}
+                  <p className="truncate text-sm text-muted-foreground">{room.description}</p>
                 </div>
               </Card>
             </Link>
